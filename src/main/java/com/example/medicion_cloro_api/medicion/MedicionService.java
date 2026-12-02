@@ -1,0 +1,111 @@
+package com.example.medicion_cloro_api.medicion;
+
+import com.example.medicion_cloro_api.common.ResourceNotFoundException;
+import com.example.medicion_cloro_api.common.ConflictException;
+import com.example.medicion_cloro_api.punto.Punto;
+import com.example.medicion_cloro_api.punto.PuntoService;
+import com.example.medicion_cloro_api.alerta.AlertaService;
+import java.time.LocalDateTime;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class MedicionService {
+
+	private final MedicionRepository medicionRepository;
+	private final PuntoService puntoService;
+	private final AlertaService alertaService;
+
+	@Transactional(readOnly = true)
+	public List<MedicionResponse> listar(Long puntoId, String correo) {
+		List<Medicion> mediciones;
+		if (puntoId == null) {
+			mediciones = medicionRepository.findAll(Sort.by(Sort.Direction.DESC, "fechaHora")).stream()
+					.filter(medicion -> medicion.getPunto().getGranja().getUsuarios().stream()
+							.anyMatch(usuario -> usuario.getCorreo().equalsIgnoreCase(correo)))
+					.toList();
+		} else {
+			puntoService.buscarParaMedicion(puntoId, correo);
+			mediciones = medicionRepository.findAllByPunto_IdOrderByFechaHoraDesc(puntoId);
+		}
+		return mediciones.stream().map(MedicionResponse::desde).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public MedicionResponse obtener(Long id, String correo) {
+		Medicion medicion = buscar(id);
+		puntoService.buscarParaMedicion(medicion.getPunto().getId(), correo);
+		return MedicionResponse.desde(medicion);
+	}
+
+	public MedicionResponse crear(MedicionRequest request, String correo) {
+		Punto punto = puntoService.buscarParaMedicion(request.puntoId(), correo);
+		LocalDateTime fechaHora = request.fechaHora() == null ? LocalDateTime.now() : request.fechaHora();
+		Medicion medicion = new Medicion();
+		medicion.setPunto(punto);
+		medicion.setNivelCloroMgL(request.nivelCloroMgL());
+		medicion.setFechaHora(fechaHora);
+		medicion.setEstado(estado(punto, request.nivelCloroMgL()));
+		medicion.setDireccion(direccion(punto, request.nivelCloroMgL()));
+		medicion.setRegistradaPor(correo);
+		punto.setNivelActual(request.nivelCloroMgL());
+		punto.setActualizadoEn(fechaHora);
+		Medicion guardada = medicionRepository.save(medicion);
+		alertaService.actualizarAlerta(guardada);
+		return MedicionResponse.desde(guardada);
+	}
+
+	public MedicionResponse actualizar(Long id, MedicionRequest request, String correo) {
+		Medicion medicion = buscar(id);
+		puntoService.buscarParaMedicion(medicion.getPunto().getId(), correo);
+		Punto punto = puntoService.buscarParaMedicion(request.puntoId(), correo);
+		LocalDateTime fechaHora = request.fechaHora() == null ? medicion.getFechaHora() : request.fechaHora();
+		medicion.actualizar(punto, request.nivelCloroMgL(), fechaHora);
+		medicion.setEstado(estado(punto, request.nivelCloroMgL()));
+		medicion.setDireccion(direccion(punto, request.nivelCloroMgL()));
+		punto.setNivelActual(request.nivelCloroMgL());
+		punto.setActualizadoEn(fechaHora);
+		Medicion guardada = medicionRepository.save(medicion);
+		alertaService.actualizarAlerta(guardada);
+		return MedicionResponse.desde(guardada);
+	}
+
+	public void eliminar(Long id, String correo) {
+		Medicion medicion = buscar(id);
+		puntoService.buscarParaMedicion(medicion.getPunto().getId(), correo);
+		if (alertaService.tieneAlertaAsociada(id)) {
+			throw new ConflictException("No se puede eliminar una medición asociada a una alerta.");
+		}
+		medicionRepository.delete(medicion);
+	}
+
+	private Medicion buscar(Long id) {
+		return medicionRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("No existe la medición con id " + id + "."));
+	}
+
+	private EstadoCloro estado(Punto punto, java.math.BigDecimal nivel) {
+		if (nivel.compareTo(punto.getCriticoBajo()) < 0 || nivel.compareTo(punto.getCriticoAlto()) > 0) {
+			return EstadoCloro.CRITICO;
+		}
+		if (nivel.compareTo(punto.getNormalBajo()) < 0 || nivel.compareTo(punto.getNormalAlto()) > 0) {
+			return EstadoCloro.ADVERTENCIA;
+		}
+		return EstadoCloro.NORMAL;
+	}
+
+	private DireccionDesviacion direccion(Punto punto, java.math.BigDecimal nivel) {
+		if (nivel.compareTo(punto.getNormalBajo()) < 0) {
+			return DireccionDesviacion.INSUFICIENTE;
+		}
+		if (nivel.compareTo(punto.getNormalAlto()) > 0) {
+			return DireccionDesviacion.EXCESIVO;
+		}
+		return null;
+	}
+}
