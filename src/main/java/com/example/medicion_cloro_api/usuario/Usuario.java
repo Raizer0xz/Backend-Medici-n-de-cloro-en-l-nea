@@ -1,0 +1,67 @@
+package com.example.medicion_cloro_api.usuario;
+
+import com.example.medicion_cloro_api.granja.Granja;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
+import java.util.HashSet;
+import java.util.Set;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = "usuarios")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Usuario {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@Column(nullable = false, length = 120)
+	@Setter
+	private String nombre;
+
+	@Column(nullable = false, unique = true, length = 180)
+	@Setter
+	private String correo;
+
+	@Column(nullable = false, length = 180)
+	@Setter
+	private String direccion;
+
+	@Column(nullable = false, length = 100)
+	@Setter
+	private String claveHash;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	@Setter
+	private RolUsuario rol;
+
+	@ManyToMany(fetch = FetchType.LAZY)
+	@JoinTable(
+			name = "usuario_granjas",
+			joinColumns = @JoinColumn(name = "usuario_id"),
+			inverseJoinColumns = @JoinColumn(name = "granja_id"))
+	private Set<Granja> granjas = new HashSet<>();
+
+	public void asignarGranjas(Set<Granja> granjas) {
+		this.granjas.clear();
+		this.granjas.addAll(granjas);
+	}
+}
