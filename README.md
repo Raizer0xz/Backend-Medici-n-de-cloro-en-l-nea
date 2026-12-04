@@ -82,6 +82,11 @@ los endpoints protegidos. Swagger UI permite ingresarlo con **Authorize**.
 | GET | `/api/v1/alertas/{id}/acciones` | Listar acciones correctivas |
 | POST | `/api/v1/alertas/{id}/acciones` | Registrar acción correctiva |
 
+El registro de acciones acepta opcionalmente `clientRequestId` para hacer
+idempotentes los reintentos de sincronización móvil. La descripción,
+responsable y fecha se guardan en la API; las fotografías de evidencia siguen
+siendo locales en Android.
+
 Una medición fuera del rango normal crea o actualiza la alerta abierta del punto.
 Para cerrar una alerta, esta debe tener al menos una acción y el punto debe
 contar con una medición posterior dentro del rango normal.

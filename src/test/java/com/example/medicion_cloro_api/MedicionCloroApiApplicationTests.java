@@ -138,14 +138,28 @@ class MedicionCloroApiApplicationTests {
 				.andReturn();
 		long alertId = jsonMapper.readTree(alertResult.getResponse().getContentAsString()).get(0).get("id").asLong();
 
+		MvcResult actionResult = mockMvc.perform(post("/api/v1/alertas/{id}/acciones", alertId)
+						.header("Authorization", bearer())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"descripcion":"Se ajustó la dosificación de cloro.",
+								 "clientRequestId":"device-prueba:accion-1"}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.estado").value("ABIERTA"))
+				.andReturn();
+		long actionId = jsonMapper.readTree(actionResult.getResponse().getContentAsString())
+				.get("id").asLong();
+
 		mockMvc.perform(post("/api/v1/alertas/{id}/acciones", alertId)
 						.header("Authorization", bearer())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"descripcion":"Se ajustó la dosificación de cloro."}
+								{"descripcion":"Se ajustó la dosificación de cloro.",
+								 "clientRequestId":"device-prueba:accion-1"}
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.estado").value("ABIERTA"));
+				.andExpect(jsonPath("$.id").value(actionId));
 
 		mockMvc.perform(post("/api/v1/mediciones")
 						.header("Authorization", bearer())

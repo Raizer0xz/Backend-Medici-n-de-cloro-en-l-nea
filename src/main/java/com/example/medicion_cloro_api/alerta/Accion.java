@@ -47,11 +47,20 @@ public class Accion {
 	@Setter
 	private String estado = "ABIERTA";
 
-	public Accion(Alerta alerta, Medicion medicion, String descripcion, String responsable) {
+	@Column(name = "client_request_id", unique = true, length = 100)
+	private String clientRequestId;
+
+	public Accion(
+			Alerta alerta,
+			Medicion medicion,
+			String descripcion,
+			String responsable,
+			String clientRequestId) {
 		this.alerta = alerta;
 		this.medicion = medicion;
 		this.descripcion = descripcion;
 		this.responsable = responsable;
 		this.fechaHora = LocalDateTime.now();
+		this.clientRequestId = clientRequestId;
 	}
 }
