@@ -37,6 +37,7 @@ public class MedicionController {
 	}
 
 	@PostMapping
+	@PreAuthorize("hasAnyRole('OPERARIO', 'SUPERVISOR', 'JEFATURA')")
 	public ResponseEntity<MedicionResponse> crear(
 			@Valid @RequestBody MedicionRequest request,
 			@AuthenticationPrincipal String correo) {
@@ -45,7 +46,7 @@ public class MedicionController {
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize("hasAnyRole('SUPERVISOR', 'JEFATURA')")
+	@PreAuthorize("hasAnyRole('OPERARIO', 'SUPERVISOR', 'JEFATURA')")
 	public MedicionResponse actualizar(
 			@PathVariable Long id,
 			@Valid @RequestBody MedicionRequest request,

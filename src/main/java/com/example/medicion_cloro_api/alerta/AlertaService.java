@@ -46,7 +46,7 @@ public class AlertaService {
 		Alerta alerta = buscar(id);
 		Punto punto = puntoService.buscarParaMedicion(alerta.getPunto().getId(), correo);
 		Usuario usuario = usuario(correo);
-		if (usuario.getRol() == RolUsuario.OPERARIO) {
+		if (usuario.getRol() != RolUsuario.SUPERVISOR && usuario.getRol() != RolUsuario.JEFATURA) {
 			throw new AccessDeniedException("Solo supervisión o jefatura pueden cerrar alertas.");
 		}
 		if (alerta.isAtendida()) {

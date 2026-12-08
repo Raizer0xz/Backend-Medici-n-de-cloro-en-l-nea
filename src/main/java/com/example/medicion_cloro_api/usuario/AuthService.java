@@ -28,7 +28,7 @@ public class AuthService {
 	}
 
 	public AuthResponse registrar(RegistroRequest request) {
-		if (request.rol() != RolUsuario.OPERARIO) {
+		if (request.rol() != RolUsuario.OPERARIO && request.rol() != RolUsuario.AUDITOR) {
 			throw new RolRegistroNoPermitidoException();
 		}
 		String correo = request.correo().trim().toLowerCase(java.util.Locale.ROOT);
@@ -45,7 +45,7 @@ public class AuthService {
 		usuario.setCorreo(correo);
 		usuario.setDireccion(request.direccion().trim());
 		usuario.setClaveHash(passwordEncoder.encode(request.clave()));
-		usuario.setRol(RolUsuario.OPERARIO);
+		usuario.setRol(request.rol());
 		usuario.asignarGranjas(granjas);
 		return respuesta(usuarioRepository.save(usuario));
 	}
