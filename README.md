@@ -82,6 +82,9 @@ los endpoints protegidos. Swagger UI permite ingresarlo con **Authorize**.
 | GET | `/api/v1/alertas/{id}/acciones` | Listar acciones correctivas |
 | POST | `/api/v1/alertas/{id}/acciones` | Registrar acción correctiva |
 
+La implementación de Clientes usada en la parcial 3 se conserva como referencia
+en `docs/referencia/parcial-3-clientes/`; no forma parte de la API activa.
+
 El registro de acciones acepta opcionalmente `clientRequestId` para hacer
 idempotentes los reintentos de sincronización móvil. La descripción,
 responsable y fecha se guardan en la API; las fotografías de evidencia siguen
