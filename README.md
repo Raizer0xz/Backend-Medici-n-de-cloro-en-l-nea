@@ -64,6 +64,12 @@ Ejemplo de registro:
 Envía el token en el encabezado `Authorization: Bearer <token>` para acceder a
 los endpoints protegidos. Swagger UI permite ingresarlo con **Authorize**.
 
+Para reintentar `POST /api/v1/mediciones` después de una interrupción, el cliente
+puede enviar un UUID en el encabezado `Idempotency-Key` y conservarlo al
+reenviar la misma solicitud. La API devuelve la medición existente para la
+misma cuenta y punto. Si se reutiliza la clave con otro valor para ese punto,
+responde con HTTP 409.
+
 ## Endpoints
 
 | Método | Ruta | Acción |
