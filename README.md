@@ -21,6 +21,14 @@ puntos de demostración si aún no existen. No crea usuarios ni contraseñas de
 demostración. El registro público permite crear cuentas `OPERARIO` y `AUDITOR`; la
 asignación de `SUPERVISOR` o `JEFATURA` debe hacerse de forma administrativa.
 
+Para preparar una cuenta de prueba en tu MySQL local, registra primero la
+cuenta con una granja y actualiza su rol desde una sesión administrativa de la
+base de datos. Por ejemplo:
+
+```sql
+UPDATE usuarios SET rol = 'JEFATURA' WHERE correo = 'jefatura@example.com';
+```
+
 ## Ejecutar desde IntelliJ o Maven
 
 En IntelliJ, importa el proyecto como Maven y ejecuta
@@ -47,6 +55,10 @@ genera una clave efímera y los tokens expiran al reiniciar.
 - `GET /api/v1/usuarios/perfil`: consulta el perfil de la sesión autenticada.
 - `PUT /api/v1/usuarios/perfil`: actualiza el nombre y la dirección con los campos
   `nombre` y `direccion` del cuerpo JSON.
+- `POST /api/v1/usuarios/perfil/codigo-recuperacion`: genera un código de un solo
+  uso después de verificar la contraseña actual con el campo `clave`.
+- `POST /api/v1/auth/recuperar-clave`: recibe `correo`, `codigo` y `claveNueva`.
+  Al completarse, consume el código e invalida los JWT emitidos antes del cambio.
 
 Ejemplo de registro:
 
@@ -69,6 +81,10 @@ puede enviar un UUID en el encabezado `Idempotency-Key` y conservarlo al
 reenviar la misma solicitud. La API devuelve la medición existente para la
 misma cuenta y punto. Si se reutiliza la clave con otro valor para ese punto,
 responde con HTTP 409.
+
+Editar o eliminar mediciones recalcula el nivel actual según la última
+medición del punto. La API devuelve HTTP 409 para editar o eliminar una
+medición asociada a una alerta.
 
 ## Endpoints
 
