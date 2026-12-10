@@ -13,6 +13,7 @@ import com.example.medicion_cloro_api.usuario.RolUsuario;
 import com.example.medicion_cloro_api.usuario.Usuario;
 import com.example.medicion_cloro_api.usuario.UsuarioRepository;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,6 +87,41 @@ class RolesAuditorIntegrationTest {
 		jefatura.setRol(RolUsuario.JEFATURA);
 		usuarioRepository.saveAndFlush(jefatura);
 		jefaturaToken = tokenPara("jefatura@example.com");
+	}
+
+	@Test
+	void reintentoDeMedicionDevuelveElMismoRegistroYNoRecreaLaAlerta() throws Exception {
+		long puntoId = crearPunto();
+		String clave = UUID.randomUUID().toString();
+		String contenido = """
+				{"puntoId":%d,"nivelCloroMgL":1.25}
+				""".formatted(puntoId);
+		var primera = mockMvc.perform(post("/api/v1/mediciones")
+						.header("Authorization", bearer(jefaturaToken))
+						.header("Idempotency-Key", clave)
+						.contentType(MediaType.APPLICATION_JSON).content(contenido))
+				.andExpect(status().isCreated())
+				.andReturn();
+		long id = jsonMapper.readTree(primera.getResponse().getContentAsString()).get("id").asLong();
+
+		mockMvc.perform(post("/api/v1/mediciones")
+						.header("Authorization", bearer(jefaturaToken))
+						.header("Idempotency-Key", clave)
+						.contentType(MediaType.APPLICATION_JSON).content(contenido))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.id").value(id));
+		mockMvc.perform(post("/api/v1/mediciones")
+						.header("Authorization", bearer(jefaturaToken))
+						.header("Idempotency-Key", clave)
+						.contentType(MediaType.APPLICATION_JSON).content(contenido.replace("1.25", "2.25")))
+				.andExpect(status().isConflict());
+		mockMvc.perform(get("/api/v1/mediciones").param("puntoId", String.valueOf(puntoId))
+						.header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(1))
+				.andExpect(jsonPath("$[0].id").value(id));
+		mockMvc.perform(get("/api/v1/alertas").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(jsonPath("$.length()").value(1));
 	}
 
 	@Test

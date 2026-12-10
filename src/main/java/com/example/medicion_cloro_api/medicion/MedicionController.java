@@ -3,6 +3,7 @@ package com.example.medicion_cloro_api.medicion;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -40,8 +42,9 @@ public class MedicionController {
 	@PreAuthorize("hasAnyRole('OPERARIO', 'SUPERVISOR', 'JEFATURA')")
 	public ResponseEntity<MedicionResponse> crear(
 			@Valid @RequestBody MedicionRequest request,
+			@RequestHeader(name = "Idempotency-Key", required = false) UUID solicitud,
 			@AuthenticationPrincipal String correo) {
-		MedicionResponse creada = medicionService.crear(request, correo);
+		MedicionResponse creada = medicionService.crear(request, correo, solicitud);
 		return ResponseEntity.created(URI.create("/api/v1/mediciones/" + creada.id())).body(creada);
 	}
 

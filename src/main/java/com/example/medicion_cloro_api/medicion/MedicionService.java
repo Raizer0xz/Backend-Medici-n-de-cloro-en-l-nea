@@ -7,6 +7,7 @@ import com.example.medicion_cloro_api.punto.PuntoService;
 import com.example.medicion_cloro_api.alerta.AlertaService;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -43,8 +44,21 @@ public class MedicionService {
 		return MedicionResponse.desde(medicion);
 	}
 
-	public MedicionResponse crear(MedicionRequest request, String correo) {
-		Punto punto = puntoService.buscarParaMedicion(request.puntoId(), correo);
+	public MedicionResponse crear(MedicionRequest request, String correo, UUID solicitud) {
+		Punto punto = puntoService.bloquearParaMedicion(request.puntoId(), correo);
+		String solicitudId = solicitud == null ? null : solicitud.toString();
+		if (solicitudId != null) {
+			var existente = medicionRepository.findByPunto_IdAndRegistradaPorAndSolicitudId(
+					punto.getId(), correo, solicitudId);
+			if (existente.isPresent()) {
+				Medicion medicion = existente.get();
+				if (medicion.getNivelCloroMgL().compareTo(request.nivelCloroMgL()) != 0
+						|| (request.fechaHora() != null && !request.fechaHora().equals(medicion.getFechaHora()))) {
+					throw new ConflictException("La clave de solicitud ya se usó para otra medición.");
+				}
+				return MedicionResponse.desde(medicion);
+			}
+		}
 		LocalDateTime fechaHora = request.fechaHora() == null ? LocalDateTime.now() : request.fechaHora();
 		Medicion medicion = new Medicion();
 		medicion.setPunto(punto);
@@ -53,6 +67,7 @@ public class MedicionService {
 		medicion.setEstado(estado(punto, request.nivelCloroMgL()));
 		medicion.setDireccion(direccion(punto, request.nivelCloroMgL()));
 		medicion.setRegistradaPor(correo);
+		medicion.setSolicitudId(solicitudId);
 		punto.setNivelActual(request.nivelCloroMgL());
 		punto.setActualizadoEn(fechaHora);
 		Medicion guardada = medicionRepository.save(medicion);

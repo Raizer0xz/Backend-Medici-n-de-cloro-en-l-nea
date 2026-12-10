@@ -82,6 +82,13 @@ public class PuntoService {
 		return punto;
 	}
 
+	public Punto bloquearParaMedicion(Long id, String correo) {
+		Punto punto = puntoRepository.findLockedById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("No existe el punto con id " + id + "."));
+		verificarAcceso(punto, correo);
+		return punto;
+	}
+
 	private void aplicar(Punto punto, PuntoRequest request) {
 		String codigo = texto(request.codigo(), "P-" + request.granjaId() + "-" + request.nombre().hashCode());
 		String galpon = texto(request.galpon(), texto(request.ubicacion(), "Área general"));

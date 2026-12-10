@@ -1,7 +1,6 @@
 package com.example.medicion_cloro_api.medicion;
 
 import com.example.medicion_cloro_api.punto.Punto;
-import com.example.medicion_cloro_api.usuario.Usuario;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,11 +16,13 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "mediciones")
+@Table(name = "mediciones", uniqueConstraints = @UniqueConstraint(
+		name = "uk_medicion_solicitud", columnNames = {"punto_id", "registrada_por", "solicitud_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Medicion {
@@ -56,6 +57,10 @@ public class Medicion {
 	@Column(name = "registrada_por", nullable = false, length = 180)
 	@Setter
 	private String registradaPor;
+
+	@Column(name = "solicitud_id", length = 36, updatable = false)
+	@Setter
+	private String solicitudId;
 
 	public void actualizar(Punto punto, BigDecimal nivelCloroMgL, LocalDateTime fechaHora) {
 		this.punto = punto;
