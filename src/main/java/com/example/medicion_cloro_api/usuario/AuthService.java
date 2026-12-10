@@ -62,4 +62,21 @@ public class AuthService {
 		return new AuthResponse(jwtService.crearToken(usuario), "Bearer", jwtService.expiraEnSegundos(),
 				UsuarioResponse.desde(usuario));
 	}
+
+	@Transactional(readOnly = true)
+	public UsuarioResponse obtenerPerfil(String correo) {
+		return UsuarioResponse.desde(buscarCuenta(correo));
+	}
+
+	public UsuarioResponse actualizarPerfil(String correo, PerfilRequest request) {
+		Usuario usuario = buscarCuenta(correo);
+		usuario.setNombre(request.nombre().strip());
+		usuario.setDireccion(request.direccion().strip());
+		return UsuarioResponse.desde(usuario);
+	}
+
+	private Usuario buscarCuenta(String correo) {
+		return usuarioRepository.findByCorreoIgnoreCase(correo)
+				.orElseThrow(() -> new ResourceNotFoundException("La cuenta no existe."));
+	}
 }

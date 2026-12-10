@@ -89,6 +89,29 @@ class RolesAuditorIntegrationTest {
 	}
 
 	@Test
+	void perfilRequiereSesionYLosCambiosSeGuardanEnLaCuentaAutenticada() throws Exception {
+		String perfil = "/api/v1/usuarios/perfil";
+		mockMvc.perform(get(perfil)).andExpect(status().isUnauthorized());
+		mockMvc.perform(put(perfil).header("Authorization", bearer(jefaturaToken))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"nombre":" ","direccion":"Nueva direccion"}
+								"""))
+				.andExpect(status().isBadRequest());
+		mockMvc.perform(put(perfil).header("Authorization", bearer(jefaturaToken))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"nombre":"Nuevo nombre","direccion":"Nueva direccion"}
+								"""))
+				.andExpect(status().isOk());
+		mockMvc.perform(get(perfil).header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.nombre").value("Nuevo nombre"))
+				.andExpect(jsonPath("$.direccion").value("Nueva direccion"))
+				.andExpect(jsonPath("$.rol").value("JEFATURA"));
+	}
+
+	@Test
 	void auditorPuedeConsultarPeroNoModificarMedicionesNiAlertas() throws Exception {
 		long puntoId = crearPunto();
 		long medicionId = crearMedicion(puntoId, 1.0);
