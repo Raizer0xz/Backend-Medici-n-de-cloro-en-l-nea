@@ -18,7 +18,7 @@ si no existe. No se requiere Docker.
 
 Al usar el perfil `dev` (predeterminado), la API crea tres granjas y doce
 puntos de demostración si aún no existen. No crea usuarios ni contraseñas de
-demostración. El registro público solo permite crear cuentas `OPERARIO`; la
+demostración. El registro público permite crear cuentas `OPERARIO` y `AUDITOR`; la
 asignación de `SUPERVISOR` o `JEFATURA` debe hacerse de forma administrativa.
 
 ## Ejecutar desde IntelliJ o Maven
@@ -42,8 +42,11 @@ genera una clave efímera y los tokens expiran al reiniciar.
 ## Autenticación
 
 - `GET /api/v1/auth/granjas`: lista las granjas para el formulario de registro.
-- `POST /api/v1/auth/registro`: crea un operario y devuelve un JWT.
+- `POST /api/v1/auth/registro`: crea un operario o auditor y devuelve un JWT.
 - `POST /api/v1/auth/login`: inicia sesión y devuelve un JWT.
+- `GET /api/v1/usuarios/perfil`: consulta el perfil de la sesión autenticada.
+- `PUT /api/v1/usuarios/perfil`: actualiza el nombre y la dirección con los campos
+  `nombre` y `direccion` del cuerpo JSON.
 
 Ejemplo de registro:
 
