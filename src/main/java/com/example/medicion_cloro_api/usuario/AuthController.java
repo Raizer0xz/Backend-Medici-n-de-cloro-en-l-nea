@@ -37,4 +37,11 @@ public class AuthController {
 	public AuthResponse iniciarSesion(@Valid @RequestBody LoginRequest request) {
 		return authService.iniciarSesion(request);
 	}
+
+	@PostMapping("/recuperar-clave")
+	@Operation(security = {})
+	public ResponseEntity<Void> recuperarClave(@Valid @RequestBody RecuperarClaveRequest request) {
+		authService.recuperarClave(request);
+		return ResponseEntity.noContent().build();
+	}
 }

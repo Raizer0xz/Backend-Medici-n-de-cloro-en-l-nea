@@ -37,6 +37,7 @@ public class JwtService {
 		return Jwts.builder()
 				.subject(usuario.getCorreo())
 				.claim("rol", usuario.getRol().name())
+				.claim("cv", usuario.versionCredenciales())
 				.issuedAt(Date.from(now))
 				.expiration(Date.from(now.plus(TOKEN_LIFETIME)))
 				.signWith(signingKey)

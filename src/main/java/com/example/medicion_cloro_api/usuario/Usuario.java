@@ -48,6 +48,23 @@ public class Usuario {
 	@Setter
 	private String claveHash;
 
+	@Column(length = 100)
+	@Setter
+	private String codigoRecuperacionHash;
+
+	@Column
+	private Long versionCredenciales;
+
+	public long versionCredenciales() {
+		return versionCredenciales == null ? 0L : versionCredenciales;
+	}
+
+	public void recuperarClave(String nuevaClaveHash) {
+		claveHash = nuevaClaveHash;
+		codigoRecuperacionHash = null;
+		versionCredenciales = versionCredenciales() + 1;
+	}
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
 	@Setter

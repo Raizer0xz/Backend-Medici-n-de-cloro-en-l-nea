@@ -19,9 +19,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 	private final JwtService jwtService;
+	private final UsuarioRepository usuarios;
 
-	public JwtAuthenticationFilter(JwtService jwtService) {
+	public JwtAuthenticationFilter(JwtService jwtService, UsuarioRepository usuarios) {
 		this.jwtService = jwtService;
+		this.usuarios = usuarios;
 	}
 
 	@Override
@@ -39,15 +41,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		try {
 			Claims claims = jwtService.validar(token);
 			String email = claims.getSubject();
-			String role = claims.get("rol", String.class);
-			if (email == null || role == null) {
+			Long version = claims.get("cv", Long.class);
+			var usuario = email == null ? java.util.Optional.<Usuario>empty() : usuarios.findByCorreoIgnoreCase(email);
+			if (usuario.isEmpty() || usuario.get().versionCredenciales() != (version == null ? 0L : version)) {
 				response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token inválido.");
 				return;
 			}
 			var authentication = new UsernamePasswordAuthenticationToken(
 					email,
 					null,
-					List.of(new SimpleGrantedAuthority("ROLE_" + RolUsuario.valueOf(role).name())));
+					List.of(new SimpleGrantedAuthority("ROLE_" + usuario.get().getRol().name())));
 			SecurityContextHolder.getContext().setAuthentication(authentication);
 		} catch (JwtException | IllegalArgumentException exception) {
 			SecurityContextHolder.clearContext();
