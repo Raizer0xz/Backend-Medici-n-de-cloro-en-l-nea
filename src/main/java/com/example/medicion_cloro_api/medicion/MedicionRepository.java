@@ -15,6 +15,8 @@ public interface MedicionRepository extends JpaRepository<Medicion, Long> {
 	boolean existsByIdAndPunto_Granja_Id(Long id, Long granjaId);
 
 	Optional<Medicion> findFirstByPunto_IdOrderByFechaHoraDesc(Long puntoId);
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<Medicion> findFirstByPunto_IdOrderByFechaHoraDescIdDesc(Long puntoId);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<Medicion> findByPunto_IdAndRegistradaPorAndSolicitudId(Long puntoId, String correo, String solicitudId);

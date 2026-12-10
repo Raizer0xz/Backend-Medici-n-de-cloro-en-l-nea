@@ -27,6 +27,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -122,6 +123,63 @@ class RolesAuditorIntegrationTest {
 				.andExpect(jsonPath("$[0].id").value(id));
 		mockMvc.perform(get("/api/v1/alertas").header("Authorization", bearer(jefaturaToken)))
 				.andExpect(jsonPath("$.length()").value(1));
+	}
+
+	@Test
+	void editarUnaMedicionAntiguaYEliminarLaUltimaRecalculaElNivelDelPunto() throws Exception {
+		long puntoId = crearPunto();
+		Long anterior = null;
+		Long ultima = null;
+		for (int dia = 1; dia <= 2; dia++) {
+			var respuesta = mockMvc.perform(post("/api/v1/mediciones")
+							.header("Authorization", bearer(jefaturaToken)).contentType(MediaType.APPLICATION_JSON)
+							.content("""
+									{"puntoId":%d,"nivelCloroMgL":%s,"fechaHora":"2026-12-0%dT12:00:00"}
+									""".formatted(puntoId, dia == 1 ? "3.5" : "4.5", dia)))
+					.andExpect(status().isCreated()).andReturn();
+			long id = jsonMapper.readTree(respuesta.getResponse().getContentAsString()).get("id").asLong();
+			if (dia == 1) anterior = id;
+			else ultima = id;
+		}
+		mockMvc.perform(put("/api/v1/mediciones/{id}", anterior)
+						.header("Authorization", bearer(jefaturaToken)).contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"puntoId":%d,"nivelCloroMgL":4.0}
+								""".formatted(puntoId)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.nivelCloroMgL").value(4.0));
+		mockMvc.perform(get("/api/v1/puntos/{id}", puntoId).header("Authorization", bearer(jefaturaToken)))
+				.andExpect(jsonPath("$.nivelActual").value(4.5));
+		mockMvc.perform(delete("/api/v1/mediciones/{id}", ultima).header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(get("/api/v1/puntos/{id}", puntoId).header("Authorization", bearer(jefaturaToken)))
+				.andExpect(jsonPath("$.nivelActual").value(4.0));
+	}
+
+	@Test
+	void codigoDeRecuperacionEsDeUnSoloUsoYRevocaLaSesionAnterior() throws Exception {
+		String rutaCodigo = "/api/v1/usuarios/perfil/codigo-recuperacion";
+		mockMvc.perform(post(rutaCodigo).header("Authorization", bearer(jefaturaToken))
+						.contentType(MediaType.APPLICATION_JSON).content("{\"clave\":\"Incorrecta123\"}"))
+				.andExpect(status().isUnauthorized());
+		MvcResult creado = mockMvc.perform(post(rutaCodigo).header("Authorization", bearer(jefaturaToken))
+						.contentType(MediaType.APPLICATION_JSON).content("{\"clave\":\"ClaveSegura123\"}"))
+				.andExpect(status().isOk()).andReturn();
+		String codigo = jsonMapper.readTree(creado.getResponse().getContentAsString()).get("codigo").asText();
+		String cambio = """
+				{"correo":"jefatura@example.com","codigo":"%s","claveNueva":"NuevaClave123"}
+				""".formatted(codigo);
+		mockMvc.perform(post("/api/v1/auth/recuperar-clave")
+						.contentType(MediaType.APPLICATION_JSON).content(cambio))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(post("/api/v1/auth/recuperar-clave")
+						.contentType(MediaType.APPLICATION_JSON).content(cambio))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/v1/usuarios/perfil").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isUnauthorized());
+		var sesion = authService.iniciarSesion(new LoginRequest("jefatura@example.com", "NuevaClave123"));
+		mockMvc.perform(get("/api/v1/usuarios/perfil").header("Authorization", bearer(sesion.token())))
+				.andExpect(status().isOk());
 	}
 
 	@Test

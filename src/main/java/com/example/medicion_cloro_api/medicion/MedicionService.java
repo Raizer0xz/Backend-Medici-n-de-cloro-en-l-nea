@@ -6,6 +6,7 @@ import com.example.medicion_cloro_api.punto.Punto;
 import com.example.medicion_cloro_api.punto.PuntoService;
 import com.example.medicion_cloro_api.alerta.AlertaService;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -68,35 +69,49 @@ public class MedicionService {
 		medicion.setDireccion(direccion(punto, request.nivelCloroMgL()));
 		medicion.setRegistradaPor(correo);
 		medicion.setSolicitudId(solicitudId);
-		punto.setNivelActual(request.nivelCloroMgL());
-		punto.setActualizadoEn(fechaHora);
 		Medicion guardada = medicionRepository.save(medicion);
+		recalcularNivelActual(punto);
 		alertaService.actualizarAlerta(guardada);
 		return MedicionResponse.desde(guardada);
 	}
 
 	public MedicionResponse actualizar(Long id, MedicionRequest request, String correo) {
 		Medicion medicion = buscar(id);
-		puntoService.buscarParaMedicion(medicion.getPunto().getId(), correo);
-		Punto punto = puntoService.buscarParaMedicion(request.puntoId(), correo);
+		long idOriginal = medicion.getPunto().getId();
+		long idDestino = request.puntoId();
+		Punto primero = puntoService.bloquearParaMedicion(Math.min(idOriginal, idDestino), correo);
+		Punto segundo = idOriginal == idDestino
+				? primero : puntoService.bloquearParaMedicion(Math.max(idOriginal, idDestino), correo);
+		Punto original = idOriginal <= idDestino ? primero : segundo;
+		Punto punto = idOriginal <= idDestino ? segundo : primero;
+		if (alertaService.tieneAlertaAsociada(id)) {
+			throw new ConflictException("No se puede editar una medición asociada a una alerta.");
+		}
 		LocalDateTime fechaHora = request.fechaHora() == null ? medicion.getFechaHora() : request.fechaHora();
 		medicion.actualizar(punto, request.nivelCloroMgL(), fechaHora);
 		medicion.setEstado(estado(punto, request.nivelCloroMgL()));
 		medicion.setDireccion(direccion(punto, request.nivelCloroMgL()));
-		punto.setNivelActual(request.nivelCloroMgL());
-		punto.setActualizadoEn(fechaHora);
 		Medicion guardada = medicionRepository.save(medicion);
+		recalcularNivelActual(punto);
+		if (!original.getId().equals(punto.getId())) recalcularNivelActual(original);
 		alertaService.actualizarAlerta(guardada);
 		return MedicionResponse.desde(guardada);
 	}
 
 	public void eliminar(Long id, String correo) {
 		Medicion medicion = buscar(id);
-		puntoService.buscarParaMedicion(medicion.getPunto().getId(), correo);
+		Punto punto = puntoService.bloquearParaMedicion(medicion.getPunto().getId(), correo);
 		if (alertaService.tieneAlertaAsociada(id)) {
 			throw new ConflictException("No se puede eliminar una medición asociada a una alerta.");
 		}
 		medicionRepository.delete(medicion);
+		recalcularNivelActual(punto);
+	}
+
+	private void recalcularNivelActual(Punto punto) {
+		var ultima = medicionRepository.findFirstByPunto_IdOrderByFechaHoraDescIdDesc(punto.getId());
+		punto.setNivelActual(ultima.map(Medicion::getNivelCloroMgL).orElse(BigDecimal.ZERO));
+		punto.setActualizadoEn(ultima.map(Medicion::getFechaHora).orElseGet(LocalDateTime::now));
 	}
 
 	private Medicion buscar(Long id) {
