@@ -95,7 +95,7 @@ class MedicionCloroApiApplicationTests {
 						.header("Authorization", bearer())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"granjaId":%d,"nombre":"Punto norte","ubicacion":"Sector 1","densidad":"Alta"}
+								{"granjaId":%d,"nombre":"Punto norte","ubicacion":"Sector 1","densidad":"Alta","codigo":"P-TEST","galpon":"Galpon 1","tipo":"Bebedero"}
 								""".formatted(granjaId)))
 				.andExpect(status().isCreated())
 				.andReturn();
@@ -109,7 +109,7 @@ class MedicionCloroApiApplicationTests {
 						.header("Authorization", bearer())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"granjaId":%d,"nombre":"Punto actualizado","ubicacion":"Sector 2","densidad":"Media"}
+								{"granjaId":%d,"nombre":"Punto actualizado","ubicacion":"Sector 2","densidad":"Media","codigo":"P-TEST","galpon":"Galpon 1","tipo":"Bebedero"}
 								""".formatted(granjaId)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.nombre").value("Punto actualizado"));
@@ -260,7 +260,7 @@ class MedicionCloroApiApplicationTests {
 								.header("Authorization", "Bearer " + tokenOtraGranja)
 								.contentType(MediaType.APPLICATION_JSON)
 								.content("""
-										{"granjaId":%d,"nombre":"Punto aislado","densidad":"Baja"}
+										{"granjaId":%d,"nombre":"Punto aislado","densidad":"Baja","codigo":"P-TEST","galpon":"Galpon 1","tipo":"Bebedero"}
 										""".formatted(otraGranja.getId())))
 						.andExpect(status().isCreated())
 						.andReturn().getResponse().getContentAsString()).get("id").asLong();
@@ -294,7 +294,7 @@ class MedicionCloroApiApplicationTests {
 						.header("Authorization", bearer())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"granjaId":%d,"nombre":"Rango inválido","densidad":"Media",
+								{"granjaId":%d,"nombre":"Rango inválido","densidad":"Media","codigo":"P-TEST","galpon":"Galpon 1","tipo":"Bebedero",
 								 "criticoBajo":4,"normalBajo":3,"normalAlto":5,"criticoAlto":6}
 								""".formatted(granjaId)))
 				.andExpect(status().isConflict());
@@ -306,7 +306,7 @@ class MedicionCloroApiApplicationTests {
 						.header("Authorization", bearer())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"granjaId":%d,"nombre":" ","ubicacion":"Sector 1","densidad":"Alta"}
+								{"granjaId":%d,"nombre":" ","ubicacion":"Sector 1","densidad":"Alta","codigo":"P-TEST","galpon":"Galpon 1","tipo":"Bebedero"}
 								""".formatted(granjaId)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.fields.nombre").exists());
@@ -330,7 +330,7 @@ class MedicionCloroApiApplicationTests {
 						.header("Authorization", bearer())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"granjaId":%d,"nombre":"%s","ubicacion":"Sector de prueba","densidad":"Media"}
+								{"granjaId":%d,"nombre":"%s","ubicacion":"Sector de prueba","densidad":"Media","codigo":"P-TEST","galpon":"Galpon 1","tipo":"Bebedero"}
 								""".formatted(granjaId, nombre)))
 				.andExpect(status().isCreated())
 				.andReturn();

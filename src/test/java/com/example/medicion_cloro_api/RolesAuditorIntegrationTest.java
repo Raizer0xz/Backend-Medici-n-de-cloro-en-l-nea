@@ -288,7 +288,7 @@ class RolesAuditorIntegrationTest {
 						.header("Authorization", bearer(jefaturaToken))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"granjaId":%d,"nombre":"Punto de roles","ubicacion":"Sector de prueba","densidad":"Media"}
+								{"granjaId":%d,"nombre":"Punto de roles","ubicacion":"Sector de prueba","densidad":"Media","codigo":"P-TEST","galpon":"Galpon 1","tipo":"Bebedero"}
 								""".formatted(granjaId)))
 				.andExpect(status().isCreated())
 				.andReturn();
