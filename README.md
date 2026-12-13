@@ -14,7 +14,17 @@ medición, mediciones, alertas y acciones correctivas.
 2. Inicia **Apache** si usarás phpMyAdmin.
 
 La aplicación se conecta como `root` sin contraseña y crea `medicion_cloro_db`
-si no existe. No se requiere Docker.
+si no existe. No se requiere Docker. La configuracion permite reemplazar la URL,
+el usuario y la contrasena mediante `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
+
+Para esquemas MariaDB anteriores a la version de entrega, revisa y ejecuta
+`src/main/resources/db/migration/V1__alinear_esquema_medicion_cloro.sql` despues
+de crear un respaldo. Agrega las columnas de idempotencia y recuperacion sin
+eliminar registros. No la ejecutes contra una base compartida sin respaldo.
+
+En XAMPP, el perfil local actualiza el esquema con Hibernate. Para comprobar
+que el esquema ya esta alineado, inicia la API y revisa que el log de Hibernate
+no informe columnas ausentes. La suite de tests usa H2, independiente de MySQL.
 
 Al usar el perfil `dev` (predeterminado), la API crea tres granjas y doce
 puntos de demostración si aún no existen. No crea usuarios ni contraseñas de
@@ -133,3 +143,7 @@ con una estructura JSON común.
 Las pruebas usan H2 aislado y no requieren Docker ni MySQL. JaCoCo genera el
 reporte en `target/site/jacoco/index.html` y `verify` falla si la cobertura de
 líneas es inferior al 80 %.
+
+## Verificacion local registrada
+
+En la ejecucion documentada del 13-12-2026, mvnw.cmd -B verify termino correctamente: 18 pruebas (10 de API, 6 de roles/integracion y 2 de validacion), sin fallos, errores ni omitidas. JaCoCo cubrio 533 de 578 lineas (92,2 %) y cumplio el umbral del proyecto. Estas pruebas usan H2 y no sustituyen la verificacion de migraciones contra MariaDB QA.
