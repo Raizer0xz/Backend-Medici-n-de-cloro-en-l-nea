@@ -40,4 +40,21 @@ class ValidacionSolicitudesTest {
 		assertFalse(validator.validate(invalida).isEmpty());
 		assertTrue(validator.validate(valida).isEmpty());
 	}
+	@Test
+	void validaDatosAmbientalesYUbicacionOpcionales() {
+		var temperaturaExcesiva = new MedicionRequest(1L, new BigDecimal("1.000"), null,
+				new BigDecimal("100.01"), null, null, null, null, null, null, null, null);
+		var humedadExcesiva = new MedicionRequest(1L, new BigDecimal("1.000"), null,
+				null, null, new BigDecimal("100.01"), null, null, null, null, null, null);
+		var gpsInvalido = new MedicionRequest(1L, new BigDecimal("1.000"), null,
+				null, null, null, 91.0, -70.0, 4.0, null, null, null);
+		var valida = new MedicionRequest(1L, new BigDecimal("1.000"), null,
+				new BigDecimal("18.50"), new BigDecimal("21.20"), new BigDecimal("64.00"),
+				-33.45, -70.66, 4.0, "FotÃ³metro", "DPD", "Control de calidad");
+
+		assertFalse(validator.validate(temperaturaExcesiva).isEmpty());
+		assertFalse(validator.validate(humedadExcesiva).isEmpty());
+		assertFalse(validator.validate(gpsInvalido).isEmpty());
+		assertTrue(validator.validate(valida).isEmpty());
+	}
 }

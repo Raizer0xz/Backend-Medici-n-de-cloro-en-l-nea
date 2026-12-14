@@ -4,6 +4,7 @@ import com.example.medicion_cloro_api.common.ResourceNotFoundException;
 import com.example.medicion_cloro_api.common.ConflictException;
 import com.example.medicion_cloro_api.punto.Punto;
 import com.example.medicion_cloro_api.punto.PuntoService;
+import com.example.medicion_cloro_api.usuario.UsuarioRepository;
 import com.example.medicion_cloro_api.alerta.AlertaService;
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
@@ -22,14 +23,16 @@ public class MedicionService {
 	private final MedicionRepository medicionRepository;
 	private final PuntoService puntoService;
 	private final AlertaService alertaService;
+	private final UsuarioRepository usuarioRepository;
 
 	@Transactional(readOnly = true)
 	public List<MedicionResponse> listar(Long puntoId, String correo) {
 		List<Medicion> mediciones;
 		if (puntoId == null) {
+			var actor = usuarioRepository.findByCorreoIgnoreCase(correo)
+				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el usuario autenticado."));
 			mediciones = medicionRepository.findAll(Sort.by(Sort.Direction.DESC, "fechaHora")).stream()
-					.filter(medicion -> medicion.getPunto().getGranja().getUsuarios().stream()
-							.anyMatch(usuario -> usuario.getCorreo().equalsIgnoreCase(correo)))
+					.filter(medicion -> actor.esAdministradorPlataforma() || actor.getGranjas().contains(medicion.getPunto().getGranja()))
 					.toList();
 		} else {
 			puntoService.buscarParaMedicion(puntoId, correo);
@@ -53,8 +56,7 @@ public class MedicionService {
 					punto.getId(), correo, solicitudId);
 			if (existente.isPresent()) {
 				Medicion medicion = existente.get();
-				if (medicion.getNivelCloroMgL().compareTo(request.nivelCloroMgL()) != 0
-						|| (request.fechaHora() != null && !request.fechaHora().equals(medicion.getFechaHora()))) {
+				if (!medicion.coincideSolicitud(request)) {
 					throw new ConflictException("La clave de solicitud ya se usó para otra medición.");
 				}
 				return MedicionResponse.desde(medicion);
@@ -67,6 +69,7 @@ public class MedicionService {
 		medicion.setFechaHora(fechaHora);
 		medicion.setEstado(estado(punto, request.nivelCloroMgL()));
 		medicion.setDireccion(direccion(punto, request.nivelCloroMgL()));
+		medicion.aplicarDatosTerreno(request);
 		medicion.setRegistradaPor(correo);
 		medicion.setSolicitudId(solicitudId);
 		Medicion guardada = medicionRepository.save(medicion);
@@ -91,6 +94,7 @@ public class MedicionService {
 		medicion.actualizar(punto, request.nivelCloroMgL(), fechaHora);
 		medicion.setEstado(estado(punto, request.nivelCloroMgL()));
 		medicion.setDireccion(direccion(punto, request.nivelCloroMgL()));
+		medicion.aplicarDatosTerreno(request);
 		Medicion guardada = medicionRepository.save(medicion);
 		recalcularNivelActual(punto);
 		if (!original.getId().equals(punto.getId())) recalcularNivelActual(original);

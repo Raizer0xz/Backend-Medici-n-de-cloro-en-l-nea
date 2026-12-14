@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -21,15 +22,15 @@ public class AuthController {
 	private final AuthService authService;
 
 	@GetMapping("/granjas")
-	@Operation(security = {})
-	public List<GranjaResponse> granjasDisponibles() {
-		return authService.granjasDisponibles();
+	public List<GranjaResponse> granjasDisponibles(@org.springframework.security.core.annotation.AuthenticationPrincipal String correo) {
+		return authService.granjasDisponibles(correo);
 	}
 
 	@PostMapping("/registro")
-	@Operation(security = {})
-	public ResponseEntity<AuthResponse> registrar(@Valid @RequestBody RegistroRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(authService.registrar(request));
+	@PreAuthorize("hasAnyRole('JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
+	public ResponseEntity<AuthResponse> registrar(@Valid @RequestBody RegistroRequest request,
+			@org.springframework.security.core.annotation.AuthenticationPrincipal String correo) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(authService.registrarEnEmpresa(request, correo));
 	}
 
 	@PostMapping("/login")

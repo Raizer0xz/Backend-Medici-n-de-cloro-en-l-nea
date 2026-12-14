@@ -34,7 +34,7 @@ public class PuntoController {
 	}
 
 	@PostMapping
-	@PreAuthorize("hasRole('JEFATURA')")
+	@PreAuthorize("hasAnyRole('JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
 	public ResponseEntity<PuntoResponse> crear(
 			@Valid @RequestBody PuntoRequest request,
 			@AuthenticationPrincipal String correo) {
@@ -43,7 +43,7 @@ public class PuntoController {
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize("hasRole('JEFATURA')")
+	@PreAuthorize("hasAnyRole('JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
 	public PuntoResponse actualizar(
 			@PathVariable Long id,
 			@Valid @RequestBody PuntoRequest request,
@@ -52,7 +52,7 @@ public class PuntoController {
 	}
 
 	@DeleteMapping("/{id}")
-	@PreAuthorize("hasRole('JEFATURA')")
+	@PreAuthorize("hasAnyRole('JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
 	public ResponseEntity<Void> eliminar(@PathVariable Long id, @AuthenticationPrincipal String correo) {
 		puntoService.eliminar(id, correo);
 		return ResponseEntity.noContent().build();

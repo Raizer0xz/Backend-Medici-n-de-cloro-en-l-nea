@@ -1,6 +1,8 @@
 package com.example.medicion_cloro_api.usuario;
 
 import com.example.medicion_cloro_api.granja.Granja;
+import com.example.medicion_cloro_api.empresa.Empresa;
+import com.example.medicion_cloro_api.empresa.Empresa;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -66,7 +68,7 @@ public class Usuario {
 	}
 
 	@Enumerated(EnumType.STRING)
-	@Column(nullable = false, length = 20)
+	@Column(nullable = false, length = 30)
 	@Setter
 	private RolUsuario rol;
 
@@ -77,8 +79,22 @@ public class Usuario {
 			inverseJoinColumns = @JoinColumn(name = "granja_id"))
 	private Set<Granja> granjas = new HashSet<>();
 
+	@ManyToMany(fetch = FetchType.LAZY)
+	@JoinTable(name = "usuario_empresas", joinColumns = @JoinColumn(name = "usuario_id"),
+			inverseJoinColumns = @JoinColumn(name = "empresa_id"))
+	private Set<Empresa> empresas = new HashSet<>();
+
 	public void asignarGranjas(Set<Granja> granjas) {
 		this.granjas.clear();
 		this.granjas.addAll(granjas);
 	}
+	public void reemplazarEmpresas(Set<Empresa> empresas) {
+		this.empresas.clear();
+		this.empresas.addAll(empresas);
+	}
+
+	public void agregarGranja(Granja granja) { this.granjas.add(granja); }
+	public void agregarEmpresa(Empresa empresa) { this.empresas.add(empresa); }
+	public boolean esAdministradorPlataforma() { return rol == RolUsuario.ADMINISTRADOR_PLATAFORMA; }
+	public boolean administra(Empresa empresa) { return esAdministradorPlataforma() || empresas.contains(empresa); }
 }

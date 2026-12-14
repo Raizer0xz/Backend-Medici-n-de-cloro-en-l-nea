@@ -29,7 +29,7 @@ public class AccionController {
 	}
 
 	@PostMapping
-	@PreAuthorize("hasAnyRole('SUPERVISOR', 'JEFATURA')")
+	@PreAuthorize("hasAnyRole('SUPERVISOR', 'JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
 	public ResponseEntity<AccionResponse> crear(
 			@PathVariable Long alertaId,
 			@Valid @RequestBody AccionRequest request,

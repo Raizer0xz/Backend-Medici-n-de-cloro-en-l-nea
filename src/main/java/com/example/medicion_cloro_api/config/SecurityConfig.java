@@ -57,8 +57,9 @@ public class SecurityConfig {
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(authorize -> authorize
-						.requestMatchers("/api/v1/auth/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health")
+						.requestMatchers("/api/v1/auth/login", "/api/v1/auth/registro", "/api/v1/auth/recuperar-clave", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health")
 						.permitAll()
+						.requestMatchers("/api/v1/auth/granjas").authenticated()
 						.requestMatchers("/api/**").authenticated()
 						.anyRequest().denyAll())
 				.exceptionHandling(exceptions -> exceptions

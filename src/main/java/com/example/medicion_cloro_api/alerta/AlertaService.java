@@ -46,7 +46,7 @@ public class AlertaService {
 		Alerta alerta = buscar(id);
 		Punto punto = puntoService.buscarParaMedicion(alerta.getPunto().getId(), correo);
 		Usuario usuario = usuario(correo);
-		if (usuario.getRol() != RolUsuario.SUPERVISOR && usuario.getRol() != RolUsuario.JEFATURA) {
+		if (usuario.getRol() != RolUsuario.SUPERVISOR && usuario.getRol() != RolUsuario.JEFATURA && usuario.getRol() != RolUsuario.ADMINISTRADOR && !usuario.esAdministradorPlataforma()) {
 			throw new AccessDeniedException("Solo supervisión o jefatura pueden cerrar alertas.");
 		}
 		if (alerta.isAtendida()) {
@@ -112,7 +112,7 @@ public class AlertaService {
 	}
 
 	private boolean tieneAcceso(Punto punto, String correo) {
-		return punto.getGranja().getUsuarios().stream()
+		return usuario(correo).esAdministradorPlataforma() || punto.getGranja().getUsuarios().stream()
 				.anyMatch(usuario -> usuario.getCorreo().equalsIgnoreCase(correo));
 	}
 }

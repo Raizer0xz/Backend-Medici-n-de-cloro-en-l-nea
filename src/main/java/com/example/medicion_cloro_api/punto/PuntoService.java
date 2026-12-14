@@ -28,9 +28,10 @@ public class PuntoService {
 
 	@Transactional(readOnly = true)
 	public List<PuntoResponse> listar(String correo) {
-		Set<Long> granjasIds = usuario(correo).getGranjas().stream().map(Granja::getId).collect(java.util.stream.Collectors.toSet());
+		Usuario actor = usuario(correo);
+		Set<Long> granjasIds = actor.getGranjas().stream().map(Granja::getId).collect(java.util.stream.Collectors.toSet());
 		return puntoRepository.findAll().stream()
-				.filter(punto -> granjasIds.contains(punto.getGranja().getId()))
+				.filter(punto -> actor.esAdministradorPlataforma() || granjasIds.contains(punto.getGranja().getId()))
 				.map(PuntoResponse::desde)
 				.toList();
 	}
@@ -139,7 +140,8 @@ public class PuntoService {
 	}
 
 	private void verificarAcceso(Granja granja, String correo) {
-		if (!usuario(correo).getGranjas().contains(granja)) {
+		Usuario actor = usuario(correo);
+		if (!actor.esAdministradorPlataforma() && !actor.getGranjas().contains(granja)) {
 			throw new AccessDeniedException("No tienes acceso a esta granja.");
 		}
 	}

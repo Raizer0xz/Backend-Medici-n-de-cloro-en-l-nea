@@ -27,8 +27,34 @@ public class AuthService {
 	private final JwtService jwtService;
 
 	@Transactional(readOnly = true)
-	public List<GranjaResponse> granjasDisponibles() {
-		return granjaRepository.findAll().stream().map(GranjaResponse::desde).toList();
+	public List<GranjaResponse> granjasDisponibles(String correo) {
+		return usuarioRepository.findByCorreoIgnoreCase(correo)
+			.map(usuario -> (usuario.esAdministradorPlataforma() ? granjaRepository.findAll() : usuario.getGranjas()).stream().map(GranjaResponse::desde).toList())
+			.orElseGet(List::of);
+	}
+
+	public AuthResponse registrarEnEmpresa(RegistroRequest request, String correoActor) {
+		Usuario actor = usuarioRepository.findByCorreoIgnoreCase(correoActor)
+			.orElseThrow(InvalidCredentialsException::new);
+		if (actor.getRol() != RolUsuario.JEFATURA && actor.getRol() != RolUsuario.ADMINISTRADOR && !actor.esAdministradorPlataforma()) throw new org.springframework.security.access.AccessDeniedException("Only authorized administration can create accounts.");
+		String correo = request.correo().trim().toLowerCase(java.util.Locale.ROOT);
+		if (usuarioRepository.existsByCorreoIgnoreCase(correo)) throw new ConflictException("An account already exists with that email.");
+		var granjas = new HashSet<>(granjaRepository.findAllById(request.granjasIds()));
+		if (granjas.isEmpty() || granjas.size() != request.granjasIds().size()
+				|| granjas.stream().anyMatch(granja -> granja.getEmpresa() == null || !actor.administra(granja.getEmpresa()))) {
+			throw new org.springframework.security.access.AccessDeniedException("You can only assign farms from a company you administer.");
+		}
+		if (request.rol() == RolUsuario.JEFATURA || request.rol() == RolUsuario.ADMINISTRADOR_PLATAFORMA) throw new org.springframework.security.access.AccessDeniedException("Platform administration cannot be granted through the user registration endpoint.");
+		if (actor.getRol() != RolUsuario.ADMINISTRADOR_PLATAFORMA && request.rol() == RolUsuario.ADMINISTRADOR) throw new org.springframework.security.access.AccessDeniedException("Solo el administrador principal puede crear administradores de empresa.");
+		Usuario created = new Usuario();
+		created.setNombre(request.nombre().trim());
+		created.setCorreo(correo);
+		created.setDireccion(request.direccion().trim());
+		created.setClaveHash(passwordEncoder.encode(request.clave()));
+		created.setRol(request.rol());
+		created.asignarGranjas(granjas);
+		granjas.stream().map(com.example.medicion_cloro_api.granja.Granja::getEmpresa).distinct().forEach(created::agregarEmpresa);
+		return respuesta(usuarioRepository.save(created));
 	}
 
 	public AuthResponse registrar(RegistroRequest request) {

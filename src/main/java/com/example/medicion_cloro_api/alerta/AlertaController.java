@@ -28,7 +28,7 @@ public class AlertaController {
 	}
 
 	@PutMapping("/{id}/cerrar")
-	@PreAuthorize("hasAnyRole('SUPERVISOR', 'JEFATURA')")
+	@PreAuthorize("hasAnyRole('SUPERVISOR', 'JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
 	public AlertaResponse cerrar(@PathVariable Long id, @AuthenticationPrincipal String correo) {
 		return alertaService.cerrar(id, correo);
 	}

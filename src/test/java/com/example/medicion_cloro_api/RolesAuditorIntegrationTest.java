@@ -4,6 +4,12 @@ import com.example.medicion_cloro_api.alerta.AccionRepository;
 import com.example.medicion_cloro_api.alerta.AlertaRepository;
 import com.example.medicion_cloro_api.granja.Granja;
 import com.example.medicion_cloro_api.granja.GranjaRepository;
+import com.example.medicion_cloro_api.empresa.Empresa;
+import com.example.medicion_cloro_api.empresa.EmpresaRepository;
+import com.example.medicion_cloro_api.empresa.EmpresaRequest;
+import com.example.medicion_cloro_api.empresa.EmpresaService;
+import com.example.medicion_cloro_api.granja.GranjaRequest;
+import com.example.medicion_cloro_api.granja.GranjaService;
 import com.example.medicion_cloro_api.medicion.MedicionRepository;
 import com.example.medicion_cloro_api.punto.PuntoRepository;
 import com.example.medicion_cloro_api.usuario.AuthService;
@@ -57,6 +63,15 @@ class RolesAuditorIntegrationTest {
 	private GranjaRepository granjaRepository;
 
 	@Autowired
+	private EmpresaRepository empresaRepository;
+
+	@Autowired
+	private EmpresaService empresaService;
+
+	@Autowired
+	private GranjaService granjaService;
+
+	@Autowired
 	private UsuarioRepository usuarioRepository;
 
 	@Autowired
@@ -74,6 +89,7 @@ class RolesAuditorIntegrationTest {
 		puntoRepository.deleteAll();
 		usuarioRepository.deleteAll();
 		granjaRepository.deleteAll();
+		empresaRepository.deleteAll();
 
 		Granja granja = granjaRepository.saveAndFlush(new Granja("Granja de roles"));
 		granjaId = granja.getId();
@@ -87,9 +103,48 @@ class RolesAuditorIntegrationTest {
 		Usuario jefatura = usuarioRepository.findByCorreoIgnoreCase("jefatura@example.com").orElseThrow();
 		jefatura.setRol(RolUsuario.JEFATURA);
 		usuarioRepository.saveAndFlush(jefatura);
+		var empresa = empresaService.crear(new EmpresaRequest("Empresa de roles", null, null, null, null), "jefatura@example.com");
+		granjaService.actualizar(granjaId, new GranjaRequest(empresa.id(), "Granja de roles", null, null, null, null), "jefatura@example.com");
 		jefaturaToken = tokenPara("jefatura@example.com");
 	}
 
+	@Test
+	void empresaAdministraGranjasDinamicasYNoPuedeConsultarOtraEmpresa() throws Exception {
+		MvcResult companyResult = mockMvc.perform(post("/api/v1/empresas")
+					.header("Authorization", bearer(jefaturaToken))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+						{"nombre":"Empresa QA dinamica","ubicacion":"Zona de pruebas","latitud":-33.45,"longitud":-70.66}
+						"""))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.nombre").value("Empresa QA dinamica"))
+				.andReturn();
+		long companyId = jsonMapper.readTree(companyResult.getResponse().getContentAsString()).get("id").asLong();
+		MvcResult farmResult = mockMvc.perform(post("/api/v1/granjas")
+					.header("Authorization", bearer(jefaturaToken))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+						{"empresaId":%d,"nombre":"Granja QA dinamica","ubicacion":"Sector de prueba","latitud":-33.45,"longitud":-70.66}
+						""".formatted(companyId)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.empresaNombre").value("Empresa QA dinamica"))
+				.andReturn();
+		long farmId = jsonMapper.readTree(farmResult.getResponse().getContentAsString()).get("id").asLong();
+		mockMvc.perform(get("/api/v1/granjas").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == %d)]".formatted(farmId)).exists());
+
+		Empresa unrelated = empresaRepository.saveAndFlush(new Empresa("Empresa QA aislada"));
+		mockMvc.perform(get("/api/v1/empresas").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.id == %d)]".formatted(unrelated.getId())).doesNotExist());
+		mockMvc.perform(post("/api/v1/granjas")
+					.header("Authorization", bearer(jefaturaToken))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+						{"empresaId":%d,"nombre":"Granja no autorizada"}
+						""".formatted(unrelated.getId())))
+				.andExpect(status().isForbidden());
+	}
 	@Test
 	void reintentoDeMedicionDevuelveElMismoRegistroYNoRecreaLaAlerta() throws Exception {
 		long puntoId = crearPunto();
@@ -215,6 +270,7 @@ class RolesAuditorIntegrationTest {
 		long alertaId = jsonMapper.readTree(alertResult.getResponse().getContentAsString()).get(0).get("id").asLong();
 
 		MvcResult registroResult = mockMvc.perform(post("/api/v1/auth/registro")
+						.header("Authorization", bearer(jefaturaToken))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"nombre":"Auditor","correo":"auditor@example.com","direccion":"Dirección",

@@ -313,7 +313,7 @@ class MedicionCloroApiApplicationTests {
 	}
 
 	@Test
-	void registroPublicoNoPermiteAsignarseRolPrivilegiado() throws Exception {
+	void registroSinSesionNoPermiteAsignarseUnaGranja() throws Exception {
 		String payload = """
 				{"nombre":"Nuevo usuario","correo":"nuevo@example.com","direccion":"Dirección",
 				 "clave":"ClaveSegura123","rol":"JEFATURA","granjasIds":[%d]}
@@ -321,8 +321,7 @@ class MedicionCloroApiApplicationTests {
 		mockMvc.perform(post("/api/v1/auth/registro")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(payload))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.fields.rol").exists());
+				.andExpect(status().isForbidden());
 	}
 
 	private long crearPunto(String nombre) throws Exception {

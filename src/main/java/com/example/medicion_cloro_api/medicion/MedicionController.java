@@ -39,7 +39,7 @@ public class MedicionController {
 	}
 
 	@PostMapping
-	@PreAuthorize("hasAnyRole('OPERARIO', 'SUPERVISOR', 'JEFATURA')")
+	@PreAuthorize("hasAnyRole('OPERARIO', 'SUPERVISOR', 'JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
 	public ResponseEntity<MedicionResponse> crear(
 			@Valid @RequestBody MedicionRequest request,
 			@RequestHeader(name = "Idempotency-Key", required = false) UUID solicitud,
@@ -49,7 +49,7 @@ public class MedicionController {
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize("hasAnyRole('OPERARIO', 'SUPERVISOR', 'JEFATURA')")
+	@PreAuthorize("hasAnyRole('OPERARIO', 'SUPERVISOR', 'JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
 	public MedicionResponse actualizar(
 			@PathVariable Long id,
 			@Valid @RequestBody MedicionRequest request,
@@ -58,7 +58,7 @@ public class MedicionController {
 	}
 
 	@DeleteMapping("/{id}")
-	@PreAuthorize("hasRole('JEFATURA')")
+	@PreAuthorize("hasAnyRole('JEFATURA', 'ADMINISTRADOR', 'ADMINISTRADOR_PLATAFORMA')")
 	public ResponseEntity<Void> eliminar(@PathVariable Long id, @AuthenticationPrincipal String correo) {
 		medicionService.eliminar(id, correo);
 		return ResponseEntity.noContent().build();

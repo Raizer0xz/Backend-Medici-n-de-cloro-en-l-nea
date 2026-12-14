@@ -15,6 +15,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Version;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
@@ -61,6 +63,72 @@ public class Medicion {
 	@Column(name = "solicitud_id", length = 36, updatable = false)
 	@Setter
 	private String solicitudId;
+
+	@Column(name = "temperatura_agua_c", precision = 5, scale = 2)
+	@Setter private BigDecimal temperaturaAguaC;
+	@Column(name = "temperatura_ambiente_c", precision = 5, scale = 2)
+	@Setter private BigDecimal temperaturaAmbienteC;
+	@Column(name = "humedad_porcentaje", precision = 5, scale = 2)
+	@Setter private BigDecimal humedadPorcentaje;
+	@Column(precision = 10, scale = 7)
+	@Setter private BigDecimal latitud;
+	@Column(precision = 10, scale = 7)
+	@Setter private BigDecimal longitud;
+	@Column(name = "precision_gps_metros", precision = 10, scale = 2)
+	@Setter private BigDecimal precisionGpsMetros;
+	@Column(length = 120)
+	@Setter private String instrumento;
+	@Column(length = 120)
+	@Setter private String metodo;
+	@Column(length = 1000)
+	@Setter private String observaciones;
+	@Column(name = "tipo_cloro", length = 30)
+	@Setter private String tipoCloro;
+	@Column(name = "recibida_en", nullable = false, updatable = false)
+	private LocalDateTime recibidaEn;
+	@Version
+	@Column(nullable = false)
+	private Long version = 0L;
+
+	@PrePersist
+	void registrarRecepcion() {
+		if (recibidaEn == null) recibidaEn = LocalDateTime.now(java.time.ZoneOffset.UTC);
+	}
+
+	public void aplicarDatosTerreno(MedicionRequest request) {
+		temperaturaAguaC = request.temperaturaAguaC();
+		temperaturaAmbienteC = request.temperaturaAmbienteC();
+		humedadPorcentaje = request.humedadPorcentaje();
+		latitud = decimal(request.latitud());
+		longitud = decimal(request.longitud());
+		precisionGpsMetros = decimal(request.precisionGpsMetros());
+		instrumento = limpiar(request.instrumento());
+		metodo = limpiar(request.metodo());
+		observaciones = limpiar(request.observaciones());
+		tipoCloro = limpiar(request.tipoCloro());
+	}
+
+	public boolean coincideSolicitud(MedicionRequest request) {
+		return igual(nivelCloroMgL, request.nivelCloroMgL())
+				&& (request.fechaHora() == null || request.fechaHora().equals(fechaHora))
+				&& igual(temperaturaAguaC, request.temperaturaAguaC())
+				&& igual(temperaturaAmbienteC, request.temperaturaAmbienteC())
+				&& igual(humedadPorcentaje, request.humedadPorcentaje())
+				&& igual(latitud, decimal(request.latitud()))
+				&& igual(longitud, decimal(request.longitud()))
+				&& igual(precisionGpsMetros, decimal(request.precisionGpsMetros()))
+				&& igual(instrumento, limpiar(request.instrumento()))
+				&& igual(metodo, limpiar(request.metodo()))
+				&& igual(observaciones, limpiar(request.observaciones()))
+				&& igual(tipoCloro, limpiar(request.tipoCloro()));
+	}
+
+	private static BigDecimal decimal(Double value) { return value == null ? null : BigDecimal.valueOf(value); }
+	private static String limpiar(String value) { return value == null || value.isBlank() ? null : value.trim(); }
+	private static boolean igual(BigDecimal first, BigDecimal second) {
+		return first == null ? second == null : second != null && first.compareTo(second) == 0;
+	}
+	private static boolean igual(Object first, Object second) { return java.util.Objects.equals(first, second); }
 
 	public void actualizar(Punto punto, BigDecimal nivelCloroMgL, LocalDateTime fechaHora) {
 		this.punto = punto;
