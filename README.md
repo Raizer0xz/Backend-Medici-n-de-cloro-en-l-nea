@@ -1,43 +1,43 @@
 # Medición de cloro API
 
-API REST con Spring Boot 4.2, Java 21 y MySQL para usuarios, granjas, puntos de
+API REST con Spring Boot 4.2, Java 21 y MariaDB para usuarios, granjas, puntos de
 medición, mediciones, alertas y acciones correctivas.
+
+## Entrega de Omar Piña
+
+La rama `entrega/omar-eft-2026-12-14` reúne los cambios de
+[mediciones de terreno y acceso por empresa](https://github.com/Raizer0xz/Backend-Medici-n-de-cloro-en-l-nea/commit/657504f)
+y la [corrección de la migración V3](https://github.com/Raizer0xz/Backend-Medici-n-de-cloro-en-l-nea/commit/5c3e2ef).
+Los clientes, el APK de evaluación, los informes y los siete PDF están en la
+[rama Android y PWA](https://github.com/Raizer0xz/Medicion-de-cloro-en-linea/tree/entrega/omar-eft-2026-12-14).
 
 ## Requisitos
 
 - Java 21
-- XAMPP con MySQL
+- MariaDB
 
-## MySQL con XAMPP
+## MariaDB local
 
-1. Inicia **MySQL** desde el panel de XAMPP para escuchar en el puerto `3306`.
-2. Inicia **Apache** si usarás phpMyAdmin.
-
-La aplicación se conecta como `root` sin contraseña y crea `medicion_cloro_db`
-si no existe. No se requiere Docker. La configuracion permite reemplazar la URL,
-el usuario y la contrasena mediante `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
+Inicia MariaDB, usa una base de evaluación y configura `DB_URL`,
+`DB_USERNAME` y `DB_PASSWORD` con las credenciales de esa instancia.
+Si usas XAMPP, inicia su servicio de base de datos en el puerto configurado.
 
 Para esquemas MariaDB anteriores a la version de entrega, revisa y ejecuta
 `src/main/resources/db/migration/V1__alinear_esquema_medicion_cloro.sql` despues
 de crear un respaldo. Agrega las columnas de idempotencia y recuperacion sin
 eliminar registros. No la ejecutes contra una base compartida sin respaldo.
 
-En XAMPP, el perfil local actualiza el esquema con Hibernate. Para comprobar
-que el esquema ya esta alineado, inicia la API y revisa que el log de Hibernate
-no informe columnas ausentes. La suite de tests usa H2, independiente de MySQL.
+El entorno local puede inicializar el esquema con Hibernate. Para verificar
+un esquema existente, usa `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`. La suite
+de pruebas usa H2. Antes de publicar la rama de entrega,
+`mvnw.cmd -B -o verify` ejecutó 22 pruebas sin fallos y aprobó el umbral de
+cobertura JaCoCo.
 
-Al usar el perfil `dev` (predeterminado), la API crea tres granjas y doce
-puntos de demostración si aún no existen. No crea usuarios ni contraseñas de
-demostración. El registro público permite crear cuentas `OPERARIO` y `AUDITOR`; la
-asignación de `SUPERVISOR` o `JEFATURA` debe hacerse de forma administrativa.
-
-Para preparar una cuenta de prueba en tu MySQL local, registra primero la
-cuenta con una granja y actualiza su rol desde una sesión administrativa de la
-base de datos. Por ejemplo:
-
-```sql
-UPDATE usuarios SET rol = 'JEFATURA' WHERE correo = 'jefatura@example.com';
-```
+Al activar el perfil `dev`, la API inicializa granjas y puntos ficticios en una
+base de desarrollo vacía. Para crear usuarios de evaluación, usa una cuenta
+administradora autorizada. La ruta de registro comprueba el rol de quien crea la
+cuenta y el acceso a las granjas asignadas. Para desplegar, usa una base nueva o
+una copia autorizada con las migraciones validadas.
 
 ## Ejecutar desde IntelliJ o Maven
 
