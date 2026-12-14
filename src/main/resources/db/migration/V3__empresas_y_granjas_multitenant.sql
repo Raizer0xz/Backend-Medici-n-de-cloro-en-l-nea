@@ -16,16 +16,32 @@ ALTER TABLE granjas ADD COLUMN IF NOT EXISTS ubicacion VARCHAR(255) NULL;
 ALTER TABLE granjas ADD COLUMN IF NOT EXISTS latitud DECIMAL(10,7) NULL;
 ALTER TABLE granjas ADD COLUMN IF NOT EXISTS longitud DECIMAL(10,7) NULL;
 
--- Each existing farm starts in its own legacy company until an authorized administrator groups it.
-INSERT INTO empresas (nombre, activa)
-SELECT CONCAT('Empresa historica - ', granjas.nombre), b'1'
+-- Assign a distinct company to each unassigned farm by ID.
+CREATE TEMPORARY TABLE migracion_granjas_empresas (
+    granja_id BIGINT NOT NULL PRIMARY KEY,
+    empresa_id BIGINT NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
+START TRANSACTION;
+
+INSERT INTO migracion_granjas_empresas (granja_id, empresa_id)
+SELECT granjas.id,
+       (SELECT COALESCE(MAX(id), 0) FROM empresas) + ROW_NUMBER() OVER (ORDER BY granjas.id)
 FROM granjas
 WHERE granjas.empresa_id IS NULL;
 
+INSERT INTO empresas (id, nombre, activa)
+SELECT correspondencia.empresa_id, LEFT(CONCAT('Empresa historica - ', granjas.nombre), 120), b'1'
+FROM migracion_granjas_empresas AS correspondencia
+JOIN granjas ON granjas.id = correspondencia.granja_id;
+
 UPDATE granjas
-JOIN empresas ON empresas.nombre = CONCAT('Empresa historica - ', granjas.nombre)
-SET granjas.empresa_id = empresas.id
-WHERE granjas.empresa_id IS NULL;
+JOIN migracion_granjas_empresas AS correspondencia ON granjas.id = correspondencia.granja_id
+SET granjas.empresa_id = correspondencia.empresa_id;
+
+COMMIT;
+
+DROP TEMPORARY TABLE migracion_granjas_empresas;
 
 CREATE TABLE IF NOT EXISTS usuario_empresas (
     usuario_id BIGINT NOT NULL,
