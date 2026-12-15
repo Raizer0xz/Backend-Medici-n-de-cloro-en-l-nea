@@ -5,5 +5,6 @@ import jakarta.validation.constraints.Size;
 
 public record PerfilRequest(
 		@NotBlank @Size(max = 120) String nombre,
-		@NotBlank @Size(max = 180) String direccion) {
+		@NotBlank @Size(max = 180) String direccion,
+		@Size(max = 30) String telefono) {
 }

@@ -13,6 +13,7 @@ import com.example.medicion_cloro_api.usuario.RolUsuario;
 import com.example.medicion_cloro_api.usuario.Usuario;
 import com.example.medicion_cloro_api.usuario.UsuarioRepository;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles({"test", "dev"})
 class UsuarioAdminIntegrationTest {
-	private static final String PASSWORD = "QaSecurePassword!2026";
+	private static final String PASSWORD = UUID.randomUUID() + "Aa1!";
 	@Autowired MockMvc mockMvc;
 	@Autowired EmpresaRepository empresaRepository;
 	@Autowired GranjaRepository granjaRepository;

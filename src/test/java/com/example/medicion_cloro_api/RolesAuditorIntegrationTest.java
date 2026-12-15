@@ -29,6 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.mock.web.MockMultipartFile;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,6 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -145,6 +147,21 @@ class RolesAuditorIntegrationTest {
 						""".formatted(unrelated.getId())))
 				.andExpect(status().isForbidden());
 	}
+
+	@Test
+	void administracionDeEmpresaListaTodasSusGranjasYNoLasDeOtraEmpresa() throws Exception {
+		Empresa propia = empresaRepository.findDistinctByAdministradores_CorreoIgnoreCase("jefatura@example.com")
+				.stream().findFirst().orElseThrow();
+		Granja segunda = granjaRepository.saveAndFlush(new Granja("Segunda granja autorizada", propia));
+		Empresa ajena = empresaRepository.saveAndFlush(new Empresa("Empresa ajena de prueba"));
+		granjaRepository.saveAndFlush(new Granja("Granja ajena de prueba", ajena));
+
+		mockMvc.perform(get("/api/v1/granjas").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.id == %d)]".formatted(granjaId)).exists())
+				.andExpect(jsonPath("$[?(@.id == %d)]".formatted(segunda.getId())).exists())
+				.andExpect(jsonPath("$[?(@.nombre == 'Granja ajena de prueba')]").doesNotExist());
+	}
 	@Test
 	void reintentoDeMedicionDevuelveElMismoRegistroYNoRecreaLaAlerta() throws Exception {
 		long puntoId = crearPunto();
@@ -250,14 +267,106 @@ class RolesAuditorIntegrationTest {
 		mockMvc.perform(put(perfil).header("Authorization", bearer(jefaturaToken))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"nombre":"Nuevo nombre","direccion":"Nueva direccion"}
+							{"nombre":"Nuevo nombre","direccion":"Nueva direccion","telefono":"+56912345678"}
 								"""))
 				.andExpect(status().isOk());
 		mockMvc.perform(get(perfil).header("Authorization", bearer(jefaturaToken)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.nombre").value("Nuevo nombre"))
 				.andExpect(jsonPath("$.direccion").value("Nueva direccion"))
+				.andExpect(jsonPath("$.telefono").value("+56912345678"))
 				.andExpect(jsonPath("$.rol").value("JEFATURA"));
+	}
+
+	@Test
+	void fotoDePerfilSePuedeActualizarConsultarYEliminarSoloDesdeLaSesionPropia() throws Exception {
+		byte[] png = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZ8sAAAAASUVORK5CYII=");
+		MockMultipartFile image = new MockMultipartFile("archivo", "perfil.png", "image/png", png);
+		mockMvc.perform(multipart("/api/v1/usuarios/perfil/foto").file(image)
+					.with(request -> { request.setMethod("PUT"); return request; })
+					.header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(get("/api/v1/usuarios/perfil/foto").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"));
+		mockMvc.perform(delete("/api/v1/usuarios/perfil/foto").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(get("/api/v1/usuarios/perfil/foto").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void destinatariosSonPrivadosPorCuentaYValidanCanales() throws Exception {
+		MvcResult creado = mockMvc.perform(post("/api/v1/usuarios/perfil/destinatarios")
+					.header("Authorization", bearer(jefaturaToken)).contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"nombre":"Supervisora QA","correo":"supervision@example.com","whatsapp":"+56912345678",
+							 "recibeMediciones":true,"recibeInformes":true,"recibeAlertas":true,
+							 "correoHabilitado":true,"whatsappHabilitado":true}
+							"""))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.nombre").value("Supervisora QA"))
+				.andReturn();
+		long id = jsonMapper.readTree(creado.getResponse().getContentAsString()).get("id").asLong();
+		mockMvc.perform(get("/api/v1/usuarios/perfil/destinatarios").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk()).andExpect(jsonPath("$[0].correo").value("supervision@example.com"));
+		mockMvc.perform(post("/api/v1/usuarios/perfil/destinatarios")
+					.header("Authorization", bearer(jefaturaToken)).contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"nombre":"Sin contacto","correo":null,"whatsapp":null,
+							 "recibeMediciones":true,"recibeInformes":false,"recibeAlertas":false,
+							 "correoHabilitado":false,"whatsappHabilitado":false}
+							"""))
+				.andExpect(status().isBadRequest());
+
+		var otraCuenta = authService.registrar(new RegistroRequest("Otro operario", "otro@example.com", "Dirección",
+				"ClaveSegura123", RolUsuario.OPERARIO, Set.of(granjaId)));
+		mockMvc.perform(get("/api/v1/usuarios/perfil/destinatarios").header("Authorization", bearer(otraCuenta.token())))
+				.andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+		mockMvc.perform(delete("/api/v1/usuarios/perfil/destinatarios/{id}", id)
+					.header("Authorization", bearer(otraCuenta.token())))
+				.andExpect(status().isNotFound());
+		mockMvc.perform(delete("/api/v1/usuarios/perfil/destinatarios/{id}", id)
+					.header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isNoContent());
+	}
+
+	@Test
+	void cambioDeCorreoYClaveVerificaLaClaveActualYEntregaUnaSesionRenovada() throws Exception {
+		String ruta = "/api/v1/usuarios/perfil/credenciales";
+		mockMvc.perform(put(ruta).header("Authorization", bearer(jefaturaToken))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"claveActual":"incorrecta","correoNuevo":"jefatura-nueva@example.com","claveNueva":"NuevaClaveSegura123"}
+							"""))
+				.andExpect(status().isUnauthorized());
+
+		MvcResult changed = mockMvc.perform(put(ruta).header("Authorization", bearer(jefaturaToken))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"claveActual":"ClaveSegura123","correoNuevo":"Jefatura-Nueva@Example.com","claveNueva":"NuevaClaveSegura123"}
+							"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.usuario.correo").value("jefatura-nueva@example.com"))
+				.andExpect(jsonPath("$.usuario.rol").value("JEFATURA"))
+				.andReturn();
+
+		String tokenNuevo = jsonMapper.readTree(changed.getResponse().getContentAsString()).get("token").asText();
+		mockMvc.perform(get("/api/v1/usuarios/perfil").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/v1/usuarios/perfil").header("Authorization", bearer(tokenNuevo)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.correo").value("jefatura-nueva@example.com"));
+		mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"correo":"jefatura@example.com","clave":"NuevaClaveSegura123"}
+							"""))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"correo":"jefatura-nueva@example.com","clave":"NuevaClaveSegura123"}
+							"""))
+				.andExpect(status().isOk());
 	}
 
 	@Test
