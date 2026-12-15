@@ -22,6 +22,7 @@ public class DatosDemostracionSeeder {
 	private final PuntoRepository puntoRepository;
 
 	@Bean
+	@org.springframework.core.annotation.Order(10)
 	ApplicationRunner cargarDatosDemostracion() {
 		return args -> {
 			List<String> nombresGranjas = List.of(
