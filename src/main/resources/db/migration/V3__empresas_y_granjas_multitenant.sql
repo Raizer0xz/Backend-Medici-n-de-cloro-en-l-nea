@@ -10,11 +10,23 @@ CREATE TABLE IF NOT EXISTS empresas (
     PRIMARY KEY (id)
 ) ENGINE=InnoDB;
 
-ALTER TABLE granjas ADD COLUMN IF NOT EXISTS empresa_id BIGINT NULL;
-ALTER TABLE granjas ADD COLUMN IF NOT EXISTS logo_url VARCHAR(500) NULL;
-ALTER TABLE granjas ADD COLUMN IF NOT EXISTS ubicacion VARCHAR(255) NULL;
-ALTER TABLE granjas ADD COLUMN IF NOT EXISTS latitud DECIMAL(10,7) NULL;
-ALTER TABLE granjas ADD COLUMN IF NOT EXISTS longitud DECIMAL(10,7) NULL;
+SELECT GROUP_CONCAT(pendientes.clausula ORDER BY pendientes.orden SEPARATOR ', ')
+INTO @cloro_columnas
+FROM (
+    SELECT 1 AS orden, 'empresa_id' AS nombre, 'ADD COLUMN empresa_id BIGINT NULL' AS clausula
+    UNION ALL SELECT 2, 'logo_url', 'ADD COLUMN logo_url VARCHAR(500) NULL'
+    UNION ALL SELECT 3, 'ubicacion', 'ADD COLUMN ubicacion VARCHAR(255) NULL'
+    UNION ALL SELECT 4, 'latitud', 'ADD COLUMN latitud DECIMAL(10,7) NULL'
+    UNION ALL SELECT 5, 'longitud', 'ADD COLUMN longitud DECIMAL(10,7) NULL'
+) AS pendientes
+WHERE NOT EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'granjas' AND COLUMN_NAME = pendientes.nombre
+);
+SET @cloro_ddl = COALESCE(CONCAT('ALTER TABLE granjas ', @cloro_columnas), 'SELECT 1');
+PREPARE cloro_stmt FROM @cloro_ddl;
+EXECUTE cloro_stmt;
+DEALLOCATE PREPARE cloro_stmt;
 
 -- Assign a distinct company to each unassigned farm by ID.
 CREATE TEMPORARY TABLE migracion_granjas_empresas (
@@ -57,7 +69,14 @@ SELECT DISTINCT usuario_granjas.usuario_id, granjas.empresa_id
 FROM usuario_granjas
 JOIN granjas ON granjas.id = usuario_granjas.granja_id
 WHERE granjas.empresa_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_granjas_empresa_id ON granjas(empresa_id);
+SET @cloro_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'granjas'
+      AND COLUMN_NAME = 'empresa_id' AND SEQ_IN_INDEX = 1 AND SUB_PART IS NULL
+), 'SELECT 1', 'CREATE INDEX idx_granjas_empresa_id ON granjas (empresa_id)');
+PREPARE cloro_stmt FROM @cloro_ddl;
+EXECUTE cloro_stmt;
+DEALLOCATE PREPARE cloro_stmt;
 SET @fk_empresa_count = (
     SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'granjas' AND COLUMN_NAME = 'empresa_id'

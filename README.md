@@ -1,6 +1,6 @@
 # Medición de cloro API
 
-API REST con Spring Boot 4.2, Java 21 y MariaDB para usuarios, granjas, puntos de
+API REST con Spring Boot 4.2, Java 21 y MySQL para usuarios, granjas, puntos de
 medición, mediciones, alertas y acciones correctivas.
 
 ## Entrega de Omar Piña
@@ -14,18 +14,17 @@ Los clientes, el APK de evaluación, los informes y los siete PDF están en la
 ## Requisitos
 
 - Java 21
-- MariaDB
+- MySQL 8.4
 
-## MariaDB local
+## MySQL local
 
-Inicia MariaDB, usa una base de evaluación y configura `DB_URL`,
+Inicia una instancia MySQL, usa una base de evaluación y configura `DB_URL`,
 `DB_USERNAME` y `DB_PASSWORD` con las credenciales de esa instancia.
-Si usas XAMPP, inicia su servicio de base de datos en el puerto configurado.
+La URL JDBC empieza por `jdbc:mysql:`, igual que en el backend original.
 
-Para esquemas MariaDB anteriores a la version de entrega, revisa y ejecuta
-`src/main/resources/db/migration/V1__alinear_esquema_medicion_cloro.sql` despues
-de crear un respaldo. Agrega las columnas de idempotencia y recuperacion sin
-eliminar registros. No la ejecutes contra una base compartida sin respaldo.
+Para un esquema anterior de MySQL, restaura el respaldo en una base aislada y
+aplica los archivos de `src/main/resources/db/migration/` en orden, de V1 a
+V6. Consulta la [compatibilidad y las pruebas de migración](docs/compatibilidad-mysql-mariadb.md).
 
 El entorno local puede inicializar el esquema con Hibernate. Para verificar
 un esquema existente, usa `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`. La suite
@@ -144,6 +143,10 @@ Las pruebas usan H2 aislado y no requieren Docker ni MySQL. JaCoCo genera el
 reporte en `target/site/jacoco/index.html` y `verify` falla si la cobertura de
 líneas es inferior al 80 %.
 
-## Verificacion local registrada
+## Verificación local registrada
 
-En la ejecucion documentada del 13-12-2026, mvnw.cmd -B verify termino correctamente: 18 pruebas (10 de API, 6 de roles/integracion y 2 de validacion), sin fallos, errores ni omitidas. JaCoCo cubrio 533 de 578 lineas (92,2 %) y cumplio el umbral del proyecto. Estas pruebas usan H2 y no sustituyen la verificacion de migraciones contra MariaDB QA.
+`mvnw.cmd -B -o verify` aprobó 22 pruebas con H2 y el umbral de JaCoCo de
+80 %. El reporte cubrió 723 de 791 líneas (91,40 %). La verificación con
+MySQL 8.4.13 comprobó el arranque de ambos backends y el acceso a los datos
+ficticios tras repetir V1–V6 sobre una copia del esquema original. Consulta
+los [resultados de la migración](docs/compatibilidad-mysql-mariadb.md#resultados-verificados).
