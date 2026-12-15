@@ -1,0 +1,32 @@
+# Recuperación verificada de granjas e historial
+
+Fecha de comprobación: 15-12-2026. Alcance: copia de Omar; la fuente se consultó en modo lectura.
+
+## Fuente y respaldo
+
+- El proceso local de XAMPP informa **MariaDB 10.11.19**.
+- La fuente tiene las granjas **Granja Los Aromos**, **Granja El Roble** y **Granja Santa Rosa**; 12 puntos en total; 880 mediciones y 4 alertas.
+- El respaldo lógico completo se conserva localmente en `.qa-backend/backups/original-mysql-20261215/xampp-medicion_cloro_db.sql` (SHA-256 `06C3B08597894DE0D93AD4E2F965CDEC36F956DBCE11BAE6C4C4FA4508AD0E54`). Está excluido de Git por contener datos de cuentas y no se incluye en el paquete.
+- La fuente no tiene coordenadas latitud/longitud en `puntos_medicion`; el mapa debe mostrar “sin coordenadas” para esos puntos.
+
+## Migración aislada
+
+Se restauró el respaldo en instancias desechables aisladas de MariaDB 11.4.14 y MySQL 8.4.13. Se aplicaron V1–V8 en ambas. En las dos pruebas permanecieron 3 granjas, 12 puntos, 880 mediciones y 4 alertas; se generaron 3 empresas históricas y se conservaron 2 asociaciones usuario-empresa. La base fuente no recibió escrituras.
+
+## Estado de la base activa de entrega
+
+Los tres nombres originales y sus 12 puntos ya están en la base activa de Omar. Sin embargo, no hay mediciones asociadas a esas tres granjas en ella; la fuente tiene 880. La base activa también conserva una cuarta granja de datos de prueba y 3 mediciones asociadas. No se borró ni sustituyó ninguna fila.
+
+No se importó el historial automáticamente: los IDs de puntos difieren entre las copias (origen 2–13; destino 1–12) y el destino ya tiene IDs de medición 1–3. Una importación directa podría asociar mediciones al punto incorrecto o sobrescribir datos. El historial original permanece en el respaldo íntegro y su integración queda pendiente de una migración con correspondencia por granja/código de punto y reasignación de IDs validada sobre otra copia.
+
+## Acceso por rol
+
+La copia de backend de Omar ahora devuelve a ADMINISTRADOR/JEFATURA las granjas de sus empresas autorizadas; ADMINISTRADOR_PLATAFORMA conserva acceso global. SUPERVISOR y OPERARIO mantienen solo las granjas explícitamente asignadas. Hay una prueba de integración que verifica inclusión de granjas de empresa y aislamiento de otra empresa.
+
+La administración PWA ya permite registrar, editar, asignar y buscar granjas. Esto no modifica asignaciones ni datos de la fuente original. Los puntos sin coordenadas no se ubican en el mapa.
+
+## Evidencia automatizada
+
+- `mvn verify`: 26 pruebas, 0 fallidas, 0 errores; JaCoCo 827/908 líneas (91,08 %), umbral 80 % cumplido.
+- Prueba SQL de V1–V8 en MariaDB 11.4.14 y MySQL 8.4.13: aprobada, conteos conservados.
+- No se marca como recuperado el historial en la base activa; sigue respaldado y pendiente de mapeo seguro.
