@@ -22,13 +22,15 @@ usuarios, puntos, mediciones, alertas y acciones. Las tablas `empresas` y
   nullable y crea un índice único de una sola columna. Las acciones previas
   conservan `NULL`. Si una copia ya contiene identificadores no nulos
   duplicados, la creación del índice se detiene y conserva esas filas.
+- V7 incorpora teléfono y fotografía de perfil opcionales.
+- V8 crea los destinatarios de informes por cuenta, con una clave foránea hacia usuarios.
 
 ## Reproducir la prueba de migración
 
 En una base de prueba vacía, arrancar el JAR de `600ff30` con
 `SPRING_JPA_HIBERNATE_DDL_AUTO=create` genera las siete tablas originales.
 Poblar las tablas con datos ficticios, copiar esquema y filas a otra base y
-ejecutar V1 a V6 en orden en la copia. Después, arrancar con
+ejecutar V1 a V8 en orden en la copia. Después, arrancar con
 `SPRING_JPA_HIBERNATE_DDL_AUTO=validate` y comprobar las filas, las claves
 foráneas, el login original, los permisos de operario y supervisor y el
 reintento de una acción con la misma clave.

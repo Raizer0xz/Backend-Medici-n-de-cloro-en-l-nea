@@ -20,6 +20,7 @@ import jakarta.persistence.Version;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 @Entity
@@ -99,9 +100,9 @@ public class Medicion {
 		temperaturaAguaC = request.temperaturaAguaC();
 		temperaturaAmbienteC = request.temperaturaAmbienteC();
 		humedadPorcentaje = request.humedadPorcentaje();
-		latitud = decimal(request.latitud());
-		longitud = decimal(request.longitud());
-		precisionGpsMetros = decimal(request.precisionGpsMetros());
+		latitud = decimal(request.latitud(), 7);
+		longitud = decimal(request.longitud(), 7);
+		precisionGpsMetros = decimal(request.precisionGpsMetros(), 2);
 		instrumento = limpiar(request.instrumento());
 		metodo = limpiar(request.metodo());
 		observaciones = limpiar(request.observaciones());
@@ -114,16 +115,19 @@ public class Medicion {
 				&& igual(temperaturaAguaC, request.temperaturaAguaC())
 				&& igual(temperaturaAmbienteC, request.temperaturaAmbienteC())
 				&& igual(humedadPorcentaje, request.humedadPorcentaje())
-				&& igual(latitud, decimal(request.latitud()))
-				&& igual(longitud, decimal(request.longitud()))
-				&& igual(precisionGpsMetros, decimal(request.precisionGpsMetros()))
+				&& igual(latitud, decimal(request.latitud(), 7))
+				&& igual(longitud, decimal(request.longitud(), 7))
+				&& igual(precisionGpsMetros, decimal(request.precisionGpsMetros(), 2))
 				&& igual(instrumento, limpiar(request.instrumento()))
 				&& igual(metodo, limpiar(request.metodo()))
 				&& igual(observaciones, limpiar(request.observaciones()))
 				&& igual(tipoCloro, limpiar(request.tipoCloro()));
 	}
 
-	private static BigDecimal decimal(Double value) { return value == null ? null : BigDecimal.valueOf(value); }
+	// Usar la misma escala de las columnas DECIMAL al guardar y al comparar un reintento.
+	private static BigDecimal decimal(Double value, int escala) {
+		return value == null ? null : BigDecimal.valueOf(value).setScale(escala, RoundingMode.HALF_UP);
+	}
 	private static String limpiar(String value) { return value == null || value.isBlank() ? null : value.trim(); }
 	private static boolean igual(BigDecimal first, BigDecimal second) {
 		return first == null ? second == null : second != null && first.compareTo(second) == 0;

@@ -198,6 +198,30 @@ class RolesAuditorIntegrationTest {
 	}
 
 	@Test
+	void reintentoConPrecisionGpsDelDispositivoNoDuplicaLaMedicion() throws Exception {
+		String clave = UUID.randomUUID().toString();
+		String datos = """
+				{"puntoId":%d,"nivelCloroMgL":4.0,"latitud":-33.456789123,"longitud":-70.123456789,
+				 "precisionGpsMetros":5.125,"fechaHora":"2026-12-12T13:01:10.123456789","temperaturaAguaC":19.8}
+				""".formatted(crearPunto());
+		for (int intento = 0; intento < 2; intento++) {
+			mockMvc.perform(post("/api/v1/mediciones")
+							.header("Authorization", bearer(jefaturaToken)).header("Idempotency-Key", clave)
+							.contentType(MediaType.APPLICATION_JSON).content(datos))
+					.andExpect(status().isCreated())
+					.andExpect(jsonPath("$.latitud").value(-33.4567891))
+					.andExpect(jsonPath("$.longitud").value(-70.1234568))
+					.andExpect(jsonPath("$.precisionGpsMetros").value(5.13));
+		}
+		mockMvc.perform(post("/api/v1/mediciones")
+						.header("Authorization", bearer(jefaturaToken)).header("Idempotency-Key", clave)
+						.contentType(MediaType.APPLICATION_JSON).content(datos.replace("5.125", "6.125")))
+				.andExpect(status().isConflict());
+		mockMvc.perform(get("/api/v1/mediciones").header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+	}
+
+	@Test
 	void editarUnaMedicionAntiguaYEliminarLaUltimaRecalculaElNivelDelPunto() throws Exception {
 		long puntoId = crearPunto();
 		Long anterior = null;

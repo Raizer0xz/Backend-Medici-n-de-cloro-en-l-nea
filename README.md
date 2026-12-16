@@ -24,7 +24,7 @@ La URL JDBC empieza por `jdbc:mysql:`, igual que en el backend original.
 
 Para un esquema anterior de MySQL, restaura el respaldo en una base aislada y
 aplica los archivos de `src/main/resources/db/migration/` en orden, de V1 a
-V6. Consulta la [compatibilidad y las pruebas de migración](docs/compatibilidad-mysql-mariadb.md).
+V8. Consulta la [compatibilidad y las pruebas de migración](docs/compatibilidad-mysql-mariadb.md).
 
 El entorno local puede inicializar el esquema con Hibernate. Para verificar
 un esquema existente, usa `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`. La suite

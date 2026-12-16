@@ -11,6 +11,10 @@ Fecha de comprobación: 15-12-2026. Alcance: copia de Omar; la fuente se consult
 
 ## Migración aislada
 
+**Revisión del 16-12-2026.** El SHA-256 calculado antes y después de restaurar el archivo disponible fue `06C3B08597894DE0D93AD4E2F965CDEC36F956DBCE11BAE6C4F4FA4508AD0E54`. Difiere en un carácter del valor registrado el día 15, conservado arriba. La causa de la discrepancia no está determinada. Usar la huella observada para identificar la copia ensayada el día 16.
+
+En MariaDB 10.11.19 se restauró esa copia en una instancia nueva sin TCP, con un nombre de esquema independiente. Se excluyeron las instrucciones de creación y selección del esquema original y de eliminación de tablas. Tras cada una de dos ejecuciones completas de V1 a V8 se comparó el contenido de las columnas originales en las ocho tablas, además de las nueve relaciones de clave foránea. Las comparaciones coincidieron y se mantuvieron 880 mediciones, 12 puntos, 3 granjas y 4 alertas. La prueba no modifica la base activa.
+
 Se restauró el respaldo en instancias desechables aisladas de MariaDB 11.4.14 y MySQL 8.4.13. Se aplicaron V1–V8 en ambas. En las dos pruebas permanecieron 3 granjas, 12 puntos, 880 mediciones y 4 alertas; se generaron 3 empresas históricas y se conservaron 2 asociaciones usuario-empresa. La base fuente no recibió escrituras.
 
 ## Estado de la base activa de entrega
