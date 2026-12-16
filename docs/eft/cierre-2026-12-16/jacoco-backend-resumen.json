@@ -1,0 +1,27 @@
+{
+    "Complejidad":  {
+                        "cubiertas":  295,
+                        "total":  499,
+                        "porcentaje":  59.12
+                    },
+    "Métodos":  {
+                    "cubiertas":  244,
+                    "total":  285,
+                    "porcentaje":  85.61
+                },
+    "Ramas":  {
+                  "cubiertas":  239,
+                  "total":  428,
+                  "porcentaje":  55.84
+              },
+    "Líneas":  {
+                   "cubiertas":  827,
+                   "total":  908,
+                   "porcentaje":  91.08
+               },
+    "Instrucciones":  {
+                          "cubiertas":  4719,
+                          "total":  5391,
+                          "porcentaje":  87.53
+                      }
+}
