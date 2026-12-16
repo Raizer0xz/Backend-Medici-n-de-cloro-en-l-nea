@@ -34,3 +34,20 @@ La administración PWA ya permite registrar, editar, asignar y buscar granjas. E
 - `mvn verify`: 26 pruebas, 0 fallidas, 0 errores; JaCoCo 827/908 líneas (91,08 %), umbral 80 % cumplido.
 - Prueba SQL de V1–V8 en MariaDB 11.4.14 y MySQL 8.4.13: aprobada, conteos conservados.
 - No se marca como recuperado el historial en la base activa; sigue respaldado y pendiente de mapeo seguro.
+
+## Ensayo lógico con respaldo real — 16/12/2026, 19:17 Chile
+
+Omar ejecutó `node tools/ensayo-historial.mjs` localmente sobre el respaldo privado (SHA-256 `06C3B08597894DE0D93AD4E2F965CDEC36F956DBCE11BAE6C4F4FA4508AD0E54`). La salida compartida muestra código de retorno 0, con los siguientes resultados:
+
+| Control | Resultado |
+|---|---:|
+| Granjas de origen | 3 |
+| Puntos de origen | 12 |
+| Mediciones históricas | 880 |
+| Alertas históricas | 4 |
+| Mediciones previas intactas (destino simulado) | 3 |
+| Total de mediciones (simulado) | 883 |
+| Inserciones al reintentar | 0 |
+| Errores de relación | 0 |
+
+Rechazos verificados: punto ausente, clave ambigua y conflicto histórico. **El destino es SQLite en memoria, no una base MySQL real**. El archivo fuente se leyó sin ejecutar su SQL; no se modificó MySQL ni el respaldo. Falta validar correspondencias y conciliación en una copia real del destino MySQL. La captura no incluye los conteos actuales del destino activo. No se autoriza importación directa.
