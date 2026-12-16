@@ -132,4 +132,3 @@ console.log(JSON.stringify({
   medicionesPreviasIntactas:3, totalSimulado:first+3, reintentoInsertadas:0,
   erroresDeRelacion:0, rechazosVerificados:['punto ausente','clave ambigua','conflicto histórico']
 },null,2))
-
