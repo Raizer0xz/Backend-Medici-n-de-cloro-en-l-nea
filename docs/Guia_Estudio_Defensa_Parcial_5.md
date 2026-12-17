@@ -14,20 +14,54 @@ puede usar IA ni material de apoyo durante la defensa.
   backend está organizado por dominios, pero en el repositorio disponible es
   una aplicación Spring Boot; no son varios microservicios desplegados por
   separado.
-- Retrofit consume **nuestro propio backend**. No se encontró una integración
-  con una API pública de un tercero.
-- La app usa persistencia local y está pensada para seguir funcionando sin
-  conexión. El registro/login de operarios se intenta integrar con el backend
-  y las mediciones se guardan localmente para sincronizarse después.
+- Retrofit está configurado para consumir **nuestro propio backend**. La app
+  conserva datos localmente y puede guardar mediciones sin conexión, pero eso
+  no significa que cada registro local ya esté guardado en el servidor.
+- Android autentica primero contra las cuentas locales y después intenta
+  validar la cuenta en el backend. El registro remoto actual requiere
+  autorización administrativa; no debo afirmar que el formulario móvil crea
+  una cuenta remota si no verifiqué esa respuesta en Swagger.
 - Las acciones correctivas y los cierres de alertas se encolan localmente y se
   sincronizan con el backend cuando existe una sesión válida y conectividad.
   Las fotografías siguen siendo locales en Android.
 - La app implementa notificaciones locales al detectar mediciones fuera de
   rango. No son notificaciones push enviadas por el servidor.
+- El backend define seis roles (`OPERARIO`, `SUPERVISOR`, `JEFATURA`, `AUDITOR`,
+  `ADMINISTRADOR` y `ADMINISTRADOR_PLATAFORMA`), pero Android solo modela
+  `OPERARIO`, `SUPERVISOR` y `JEFATURA`. Los cuatro roles diferenciados todavía
+  no están representados de punta a punta en la app.
+- El backend ofrece consulta/edición de perfil y endpoints relacionados con
+  cambio de clave, pero Android no los consume todavía. El código de cambio
+  actual requiere sesión y contraseña vigente; no se envía por correo y no
+  equivale a recuperar una cuenta olvidada.
+- La interfaz usa Jetpack Compose y Material 3. La paleta propia sigue siendo
+  la morada de plantilla y la animación visible confirmada es la entrada de
+  mensajes de validación; no hay una transición animada general entre pantallas
+  en el código revisado.
+- La app tiene tablas y pruebas Room, pero el repositorio principal
+  (`LocalCloroRepository`) usa `CloroLocalDatabase`, un helper SQLite. Explicar
+  esta diferencia con precisión, sin decir que todas las operaciones usan Room.
 - Existe una APK de **debug** en
   `app/build/outputs/apk/debug/app-debug.apk`. No encontré una APK release
   firmada ni una configuración de firma release en el proyecto; no debo decir
   que esa entrega release ya está lista.
+
+## Estado real revisado para esta guía
+
+| Requisito | Lo que existe en el código revisado | Cómo explicarlo |
+|---|---|---|
+| Backend y API | Spring Boot, REST, JPA, MariaDB y JWT | Es una API propia organizada por dominios, no varios microservicios. |
+| Roles | Seis roles en el backend y tres en Android | La app aún no cubre `AUDITOR` ni los dos roles administrativos de plataforma. |
+| Registro e inicio de sesión | Formularios y cuentas locales; Retrofit intenta la conexión remota | El endpoint de registro del backend está restringido a administración. Verificar el login remoto con token antes de afirmar que funciona. |
+| Perfil | Android muestra nombre, correo, dirección, rol y granjas | La API sí ofrece `GET` y `PUT` de perfil, pero la pantalla móvil no edita esos datos. |
+| Contraseña olvidada | Hay endpoints backend relacionados con código y cambio de clave | No existe envío de correo ni flujo de recuperación móvil; no presentarlo como recuperación completa. |
+| Persistencia | SQLite local; backend MariaDB; Room está declarado y tiene pruebas/migración | Explicar qué se guarda en cada lado y qué operaciones todavía usan el helper SQLite. |
+| Sincronización | WorkManager programa reintentos de mediciones cuando hay token y red | Revisar el estado pendiente y la respuesta del servidor; estar conectado no demuestra que ya se sincronizó. |
+| Visuales y animaciones | Compose y Material 3; tema morado de plantilla y animación de errores | Las mejoras del compañero solo deben mostrarse si están presentes en la rama/proyecto que se ejecuta. |
+
+Esta tabla describe el código disponible en los repositorios revisados, no
+promesas de trabajo futuro. Antes de defender una característica, abrir el
+archivo correspondiente y comprobarla en la app o API.
 
 ## Ruta de 15 minutos
 
@@ -57,7 +91,7 @@ Requisitos: JDK 21 y MySQL de XAMPP. La configuración local usa el usuario
 2. En PowerShell:
 
    ```powershell
-   cd C:\Users\omar_\Desktop\medicion-cloro-api
+   cd C:\Users\Raizer\Desktop\Backend-Medici-n-de-cloro-en-l-nea
    .\mvnw.cmd spring-boot:run
    ```
 
@@ -67,13 +101,14 @@ Requisitos: JDK 21 y MySQL de XAMPP. La configuración local usa el usuario
    - OpenAPI: `http://localhost:8080/v3/api-docs`
 
 El perfil `dev` carga tres granjas y doce puntos de demostración, pero no crea
-usuarios ni contraseñas de demostración. Debo registrar una cuenta para probar.
-El registro público solo acepta el rol `OPERARIO`; `SUPERVISOR` y `JEFATURA`
-requieren asignación administrativa.
+usuarios ni contraseñas de demostración. Usa una cuenta creada y autorizada
+para el backend. En el código actual `POST /api/v1/auth/registro` requiere un
+token de `JEFATURA`, `ADMINISTRADOR` o `ADMINISTRADOR_PLATAFORMA`; no es un
+registro público.
 
 ### Android
 
-1. Abrir `C:\Users\omar_\Medicion-de-cloro-en-linea` en Android Studio.
+1. Abrir `C:\Users\Raizer\StudioProjects\Medicion-de-cloro-en-linea` en Android Studio.
 2. Esperar la sincronización de Gradle y seleccionar un emulador o teléfono.
 3. Ejecutar la configuración `app`.
 
