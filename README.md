@@ -146,4 +146,15 @@ líneas es inferior al 80 %.
 
 ## Verificacion local registrada
 
-En la ejecucion documentada del 13-12-2026, mvnw.cmd -B verify termino correctamente: 18 pruebas (10 de API, 6 de roles/integracion y 2 de validacion), sin fallos, errores ni omitidas. JaCoCo cubrio 533 de 578 lineas (92,2 %) y cumplio el umbral del proyecto. Estas pruebas usan H2 y no sustituyen la verificacion de migraciones contra MariaDB QA.
+El 17 de diciembre de 2026 se integraron en `entrega/original-pc` las pruebas y
+los cambios de la API de `qa/validacion-integral-2026-12-17` (`d692e0f`).
+Con Java 21, `.\mvnw.cmd -B verify` aprobó 57 de 57 pruebas sin omisiones.
+JaCoCo midió **928 de 976 líneas (95,08 %)** y 336 de 484 ramas (69,42 %).
+La suite incluye autenticación, permisos por empresa, perfil, historial de
+revisiones, alertas y reintentos de acciones correctivas.
+
+Se conserva el conector MariaDB de esta entrega. Los scripts V6 a V9 de
+`src/main/resources/db/migration` incorporan idempotencia, datos de perfil,
+destinatarios e historial de revisiones. La ejecución con H2 no valida la
+migración de una instalación MariaDB existente. Prueba los scripts sobre
+una copia de la base antes de actualizar una instalación con datos.

@@ -6,6 +6,9 @@ import com.example.medicion_cloro_api.empresa.EmpresaRepository;
 import com.example.medicion_cloro_api.usuario.Usuario;
 import com.example.medicion_cloro_api.usuario.UsuarioRepository;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -22,7 +25,23 @@ public class GranjaService {
 	@Transactional(readOnly = true)
 	public List<GranjaResponse> listar(String correo) {
 		Usuario actor = usuario(correo);
-		var granjas = actor.esAdministradorPlataforma() ? granjaRepository.findAll() : actor.getGranjas();
+		List<Granja> granjas;
+		if (actor.esAdministradorPlataforma()) {
+			granjas = granjaRepository.findAll();
+		} else if (actor.getRol() == com.example.medicion_cloro_api.usuario.RolUsuario.ADMINISTRADOR
+				|| actor.getRol() == com.example.medicion_cloro_api.usuario.RolUsuario.JEFATURA) {
+			var empresaIds = actor.getEmpresas().stream().map(Empresa::getId).collect(Collectors.toSet());
+			Map<Long, Granja> autorizadas = new LinkedHashMap<>();
+			granjaRepository.findAllById(actor.getGranjas().stream().map(Granja::getId).toList())
+				.forEach(granja -> autorizadas.put(granja.getId(), granja));
+			if (!empresaIds.isEmpty()) {
+				granjaRepository.findDistinctByEmpresa_IdIn(empresaIds)
+					.forEach(granja -> autorizadas.put(granja.getId(), granja));
+			}
+			granjas = List.copyOf(autorizadas.values());
+		} else {
+			granjas = actor.getGranjas().stream().toList();
+		}
 		return granjas.stream().map(GranjaResponse::desde).toList();
 	}
 

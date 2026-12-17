@@ -13,6 +13,7 @@ import com.example.medicion_cloro_api.usuario.RolUsuario;
 import com.example.medicion_cloro_api.usuario.Usuario;
 import com.example.medicion_cloro_api.usuario.UsuarioRepository;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles({"test", "dev"})
 class UsuarioAdminIntegrationTest {
-	private static final String PASSWORD = "QaSecurePassword!2026";
+	private static final String PASSWORD = UUID.randomUUID() + "Aa1!";
 	@Autowired MockMvc mockMvc;
 	@Autowired EmpresaRepository empresaRepository;
 	@Autowired GranjaRepository granjaRepository;
@@ -107,6 +108,48 @@ class UsuarioAdminIntegrationTest {
 		mockMvc.perform(get("/api/v1/usuarios").param("empresaId", String.valueOf(empresaA.getId()))
 				.header("Authorization", bearer(adminBToken)))
 			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void administradorDeUnaEmpresaNoCambiaElRolGlobalDeUsuarioCompartido() throws Exception {
+		Usuario compartido = usuario("compartido@example.test", RolUsuario.OPERARIO,
+				Set.of(empresaA, empresaB), Set.of(granjaA1, granjaB1));
+
+		mockMvc.perform(put("/api/v1/usuarios/{id}/rol", compartido.getId())
+				.header("Authorization", bearer(adminAToken)).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"empresaId\":" + empresaA.getId() + ",\"rol\":\"SUPERVISOR\"}"))
+			.andExpect(status().isForbidden());
+
+		mockMvc.perform(get("/api/v1/usuarios").param("empresaId", String.valueOf(empresaB.getId()))
+				.header("Authorization", bearer(adminBToken)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[?(@.correo == 'compartido@example.test')].rol")
+					.value(org.hamcrest.Matchers.contains("OPERARIO")));
+
+		mockMvc.perform(put("/api/v1/usuarios/{id}/rol", compartido.getId())
+				.header("Authorization", bearer(platformToken)).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"empresaId\":" + empresaA.getId() + ",\"rol\":\"SUPERVISOR\"}"))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	void administradorNoPuedeAsignarGranjasAUsuarioDeOtraEmpresa() throws Exception {
+		Usuario externo = usuario("operario-b@example.test", RolUsuario.OPERARIO,
+				Set.of(empresaB), Set.of(granjaB1));
+
+		mockMvc.perform(put("/api/v1/usuarios/{id}/granjas", externo.getId())
+				.header("Authorization", bearer(adminAToken)).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"empresaId\":" + empresaA.getId() + ",\"granjasIds\":[" + granjaA1.getId() + "]}"))
+			.andExpect(status().isForbidden());
+
+		mockMvc.perform(get("/api/v1/usuarios").param("empresaId", String.valueOf(empresaB.getId()))
+				.header("Authorization", bearer(adminBToken)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[?(@.correo == 'operario-b@example.test')].granjas.length()").value(1));
+		mockMvc.perform(get("/api/v1/usuarios").param("empresaId", String.valueOf(empresaA.getId()))
+				.header("Authorization", bearer(adminAToken)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[?(@.correo == 'operario-b@example.test')]").isEmpty());
 	}
 
 	@Test

@@ -23,6 +23,11 @@ public record MedicionRequest(
 		@Size(max = 1000) String observaciones,
 		@Size(max = 30) String tipoCloro) {
 
+	public MedicionRequest {
+		// DATETIME(6) conserva microsegundos, aunque el dispositivo entregue nanosegundos.
+		if (fechaHora != null) fechaHora = fechaHora.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+	}
+
 	public MedicionRequest(Long puntoId, BigDecimal nivelCloroMgL, LocalDateTime fechaHora,
 			BigDecimal temperaturaAguaC, BigDecimal temperaturaAmbienteC, BigDecimal humedadPorcentaje,
 			Double latitud, Double longitud, Double precisionGpsMetros,

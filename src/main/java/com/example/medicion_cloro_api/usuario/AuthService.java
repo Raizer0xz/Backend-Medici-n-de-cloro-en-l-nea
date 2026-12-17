@@ -102,7 +102,52 @@ public class AuthService {
 		Usuario usuario = buscarCuenta(correo);
 		usuario.setNombre(request.nombre().strip());
 		usuario.setDireccion(request.direccion().strip());
+		usuario.setTelefono(request.telefono() == null || request.telefono().isBlank() ? null : request.telefono().strip());
 		return UsuarioResponse.desde(usuario);
+	}
+
+	public void actualizarFotoPerfil(String correo, byte[] contenido, String tipo) {
+		buscarCuenta(correo).actualizarFotoPerfil(contenido, tipo);
+	}
+
+	@Transactional(readOnly = true)
+	public PerfilFoto obtenerFotoPerfil(String correo) {
+		Usuario usuario = buscarCuenta(correo);
+		if (!usuario.tieneFotoPerfil()) throw new ResourceNotFoundException("El perfil no tiene una fotografía.");
+		return new PerfilFoto(usuario.fotoPerfil(), usuario.fotoPerfilTipo());
+	}
+
+	public void eliminarFotoPerfil(String correo) {
+		buscarCuenta(correo).actualizarFotoPerfil(null, null);
+	}
+
+	public record PerfilFoto(byte[] contenido, String tipo) {}
+
+	public AuthResponse actualizarCredenciales(String correoAutenticado, CambiarCredencialesRequest request) {
+		Usuario usuario = bloquearCuenta(correoAutenticado);
+		if (!passwordEncoder.matches(request.claveActual(), usuario.getClaveHash())) {
+			throw new InvalidCredentialsException();
+		}
+		String correoNuevo = request.correoNuevo() == null ? null
+				: request.correoNuevo().strip().toLowerCase(java.util.Locale.ROOT);
+		if (correoNuevo != null && correoNuevo.isBlank()) correoNuevo = null;
+		String claveNueva = request.claveNueva();
+		if (correoNuevo == null && (claveNueva == null || claveNueva.isBlank())) {
+			throw new ConflictException("Indica un correo nuevo o una contraseña nueva.");
+		}
+		if (correoNuevo != null && !correoNuevo.equalsIgnoreCase(usuario.getCorreo())
+				&& usuarioRepository.existsByCorreoIgnoreCase(correoNuevo)) {
+			throw new ConflictException("El correo nuevo ya está asociado a otra cuenta.");
+		}
+		String claveHash = null;
+		if (claveNueva != null && !claveNueva.isBlank()) {
+			if (claveNueva.getBytes(StandardCharsets.UTF_8).length > 72) {
+				throw new ConflictException("La contraseña supera el límite seguro de 72 bytes.");
+			}
+			claveHash = passwordEncoder.encode(claveNueva);
+		}
+		usuario.actualizarCredenciales(correoNuevo, claveHash);
+		return respuesta(usuario);
 	}
 
 	public String crearCodigoRecuperacion(String correo, String clave) {

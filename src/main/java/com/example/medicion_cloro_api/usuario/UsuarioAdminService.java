@@ -38,6 +38,10 @@ public class UsuarioAdminService {
 		Usuario target = usuarioRepository.findById(usuarioId)
 			.orElseThrow(() -> new ResourceNotFoundException("No existe el usuario seleccionado."));
 		verificarUsuarioGestionable(actor, target);
+		if (target.getGranjas().stream().noneMatch(farm ->
+				farm.getEmpresa() != null && farm.getEmpresa().getId().equals(empresa.getId()))) {
+			throw new AccessDeniedException("El usuario no tiene asignaciones en esta empresa.");
+		}
 		Set<Long> requestedIds = request.granjasIds();
 		Set<Granja> requested = new HashSet<>(granjaRepository.findAllById(requestedIds));
 		if (requested.size() != requestedIds.size() || requested.stream().anyMatch(farm -> farm.getEmpresa() == null || !farm.getEmpresa().getId().equals(empresa.getId()))) {
@@ -68,6 +72,12 @@ public class UsuarioAdminService {
 		}
 		if (target.getGranjas().stream().noneMatch(farm -> farm.getEmpresa() != null && farm.getEmpresa().getId().equals(empresa.getId()))) {
 			throw new AccessDeniedException("El usuario no tiene asignaciones en esta empresa.");
+		}
+		if (!actor.esAdministradorPlataforma() && (
+				target.getEmpresas().stream().anyMatch(scope -> !actor.administra(scope)) ||
+				target.getGranjas().stream().anyMatch(farm ->
+						farm.getEmpresa() == null || !actor.administra(farm.getEmpresa())))) {
+			throw new AccessDeniedException("El rol es global y requiere administrar todas las empresas del usuario.");
 		}
 		target.setRol(request.rol());
 		return UsuarioAdminResponse.desde(usuarioRepository.save(target), empresa.getId());

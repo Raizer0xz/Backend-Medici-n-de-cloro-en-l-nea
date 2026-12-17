@@ -7,6 +7,8 @@ public record UsuarioResponse(
 		String nombre,
 		String correo,
 		String direccion,
+		String telefono,
+		boolean fotoPerfilDisponible,
 		RolUsuario rol,
 		List<Long> granjasIds) {
 
@@ -16,6 +18,8 @@ public record UsuarioResponse(
 				usuario.getNombre(),
 				usuario.getCorreo(),
 				usuario.getDireccion(),
+				usuario.getTelefono(),
+				usuario.tieneFotoPerfil(),
 				usuario.getRol(),
 				usuario.getGranjas().stream().map(granja -> granja.getId()).sorted().toList());
 	}

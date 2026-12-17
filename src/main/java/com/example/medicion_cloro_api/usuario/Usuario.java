@@ -16,6 +16,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import java.util.HashSet;
 import java.util.Set;
@@ -46,6 +47,25 @@ public class Usuario {
 	@Setter
 	private String direccion;
 
+	@Column(length = 30)
+	@Setter
+	private String telefono;
+
+	@Lob
+	@Column(name = "foto_perfil", columnDefinition = "LONGBLOB")
+	private byte[] fotoPerfil;
+
+	@Column(name = "foto_perfil_tipo", length = 80)
+	private String fotoPerfilTipo;
+
+	public byte[] fotoPerfil() { return fotoPerfil == null ? null : fotoPerfil.clone(); }
+	public String fotoPerfilTipo() { return fotoPerfilTipo; }
+	public boolean tieneFotoPerfil() { return fotoPerfil != null && fotoPerfil.length > 0; }
+	public void actualizarFotoPerfil(byte[] contenido, String tipo) {
+		fotoPerfil = contenido == null ? null : contenido.clone();
+		fotoPerfilTipo = contenido == null ? null : tipo;
+	}
+
 	@Column(nullable = false, length = 100)
 	@Setter
 	private String claveHash;
@@ -63,6 +83,13 @@ public class Usuario {
 
 	public void recuperarClave(String nuevaClaveHash) {
 		claveHash = nuevaClaveHash;
+		codigoRecuperacionHash = null;
+		versionCredenciales = versionCredenciales() + 1;
+	}
+
+	public void actualizarCredenciales(String nuevoCorreo, String nuevaClaveHash) {
+		if (nuevoCorreo != null) correo = nuevoCorreo;
+		if (nuevaClaveHash != null) claveHash = nuevaClaveHash;
 		codigoRecuperacionHash = null;
 		versionCredenciales = versionCredenciales() + 1;
 	}

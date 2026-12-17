@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MedicionController {
 
 	private final MedicionService medicionService;
+	private final MedicionRevisionService revisionService;
 
 	@GetMapping
 	public List<MedicionResponse> listar(
@@ -36,6 +37,11 @@ public class MedicionController {
 	@GetMapping("/{id}")
 	public MedicionResponse obtener(@PathVariable Long id, @AuthenticationPrincipal String correo) {
 		return medicionService.obtener(id, correo);
+	}
+
+	@GetMapping("/{id}/revisiones")
+	public List<MedicionRevisionResponse> revisiones(@PathVariable Long id, @AuthenticationPrincipal String correo) {
+		return revisionService.listar(id, correo);
 	}
 
 	@PostMapping
