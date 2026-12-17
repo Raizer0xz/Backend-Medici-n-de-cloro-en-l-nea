@@ -1,6 +1,30 @@
-# Medición de cloro en línea · Arranque por USB en Duoc
+﻿# Medición de cloro en línea · Arranque por USB en Duoc
 
 **Orden de arranque** — MySQL → API → cable USB → Android. Para trabajar con el teléfono no hace falta compartir wifi ni averiguar la IP del PC. Para descargar el proyecto, las dependencias o consultar el clima sí puede hacer falta internet.
+
+## Prueba rápida en un PC personal con Windows
+
+El **kit ya usa MySQL Connector/J**. Para esta prueba descarga [Kit-EFT.zip](https://github.com/Raizer0xz/Backend-Medici-n-de-cloro-en-l-nea/raw/refs/heads/kit-eft/docs/kit-usb/Kit-EFT.zip) de la rama `kit-eft`. El servidor y la app vienen compilados. Puedes probarlos sin abrir IntelliJ ni Android Studio.
+
+**Antes de empezar** comprueba que tienes Java 21, MySQL Server 8 en el puerto `3306`, el puerto `8080` libre, Android SDK Platform Tools y un celular Android 8 o superior con cable de datos. Si usas XAMPP, comprueba qué motor está ejecutando. El botón MySQL también puede iniciar MariaDB.
+
+1. Extrae el ZIP completo. En MySQL crea una base vacía llamada `cloro_examen`. Si ya existe, revisa su contenido y evita sobrescribir datos de otra persona.
+2. En la carpeta extraída que contiene `Iniciar-API.ps1`, escribe `powershell` en la barra de dirección del Explorador y pulsa Enter. Ejecuta:
+
+   ```powershell
+   powershell -File .\Iniciar-API.ps1
+   ```
+
+3. Introduce las credenciales de tu MySQL local. Luego elige una clave ficticia de 12 a 72 caracteres ASCII para las cuentas de la app. Deja la ventana abierta y comprueba que [el estado de la API](http://127.0.0.1:8080/actuator/health) indique `UP`.
+4. Activa la depuración USB, conecta solo tu celular, desbloquéalo y acepta la autorización del PC. Abre otra ventana de PowerShell en la misma carpeta y ejecuta:
+
+   ```powershell
+   powershell -File .\Instalar-USB.ps1
+   ```
+
+5. Entra con `jefatura@example.com` y la clave ficticia del paso 3. Deja desmarcada la demostración local. Para verificar el acceso al servidor, abre **Perfil → Administrar puntos y cuentas del servidor**, confirma la clave y pulsa **Consultar servidor**. El panel local puede mostrar cero aunque existan puntos remotos.
+
+Al terminar, detén el servidor con Ctrl+C en la primera ventana. Para compilar cambios durante la práctica, sigue el apartado 4 de la guía completa.
 
 ## 1. Obtener el kit en Windows
 
