@@ -111,6 +111,48 @@ class UsuarioAdminIntegrationTest {
 	}
 
 	@Test
+	void administradorDeUnaEmpresaNoCambiaElRolGlobalDeUsuarioCompartido() throws Exception {
+		Usuario compartido = usuario("compartido@example.test", RolUsuario.OPERARIO,
+				Set.of(empresaA, empresaB), Set.of(granjaA1, granjaB1));
+
+		mockMvc.perform(put("/api/v1/usuarios/{id}/rol", compartido.getId())
+				.header("Authorization", bearer(adminAToken)).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"empresaId\":" + empresaA.getId() + ",\"rol\":\"SUPERVISOR\"}"))
+			.andExpect(status().isForbidden());
+
+		mockMvc.perform(get("/api/v1/usuarios").param("empresaId", String.valueOf(empresaB.getId()))
+				.header("Authorization", bearer(adminBToken)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[?(@.correo == 'compartido@example.test')].rol")
+					.value(org.hamcrest.Matchers.contains("OPERARIO")));
+
+		mockMvc.perform(put("/api/v1/usuarios/{id}/rol", compartido.getId())
+				.header("Authorization", bearer(platformToken)).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"empresaId\":" + empresaA.getId() + ",\"rol\":\"SUPERVISOR\"}"))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	void administradorNoPuedeAsignarGranjasAUsuarioDeOtraEmpresa() throws Exception {
+		Usuario externo = usuario("operario-b@example.test", RolUsuario.OPERARIO,
+				Set.of(empresaB), Set.of(granjaB1));
+
+		mockMvc.perform(put("/api/v1/usuarios/{id}/granjas", externo.getId())
+				.header("Authorization", bearer(adminAToken)).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"empresaId\":" + empresaA.getId() + ",\"granjasIds\":[" + granjaA1.getId() + "]}"))
+			.andExpect(status().isForbidden());
+
+		mockMvc.perform(get("/api/v1/usuarios").param("empresaId", String.valueOf(empresaB.getId()))
+				.header("Authorization", bearer(adminBToken)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[?(@.correo == 'operario-b@example.test')].granjas.length()").value(1));
+		mockMvc.perform(get("/api/v1/usuarios").param("empresaId", String.valueOf(empresaA.getId()))
+				.header("Authorization", bearer(adminAToken)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[?(@.correo == 'operario-b@example.test')]").isEmpty());
+	}
+
+	@Test
 	void administradorPrincipalVeEmpresasYPuedeCrearlasPeroElAdministradorEmpresaNo() throws Exception {
 		mockMvc.perform(get("/api/v1/empresas").header("Authorization", bearer(platformToken)))
 			.andExpect(status().isOk()).andExpect(jsonPath("$[?(@.nombre == 'QA Tenant A')]").exists())
