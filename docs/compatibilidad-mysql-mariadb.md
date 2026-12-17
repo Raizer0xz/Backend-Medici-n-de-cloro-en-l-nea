@@ -24,6 +24,7 @@ usuarios, puntos, mediciones, alertas y acciones. Las tablas `empresas` y
   duplicados, la creación del índice se detiene y conserva esas filas.
 - V7 incorpora teléfono y fotografía de perfil opcionales.
 - V8 crea los destinatarios de informes por cuenta, con una clave foránea hacia usuarios.
+- V9 crea el historial de revisiones de mediciones y permite repetir la creación sin borrar datos.
 
 ## Reproducir la prueba de migración
 
