@@ -222,6 +222,44 @@ class RolesAuditorIntegrationTest {
 	}
 
 	@Test
+	void conservaRevisionesDeEdicionYEliminacionConAccesoPorGranja() throws Exception {
+		long puntoId = crearPunto();
+		long medicionId = crearMedicion(puntoId, 4.0);
+		mockMvc.perform(get("/api/v1/mediciones/{id}/revisiones", medicionId)
+						.header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+		mockMvc.perform(put("/api/v1/mediciones/{id}", medicionId)
+						.header("Authorization", bearer(jefaturaToken)).contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"puntoId":%d,"nivelCloroMgL":4.5,"observaciones":"Corrección de prueba"}
+								""".formatted(puntoId)))
+				.andExpect(status().isOk());
+		mockMvc.perform(delete("/api/v1/mediciones/{id}", medicionId)
+						.header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(get("/api/v1/mediciones/{id}/revisiones", medicionId)
+						.header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+				.andExpect(jsonPath("$[0].tipo").value("ELIMINACION"))
+				.andExpect(jsonPath("$[0].anterior.nivelCloroMgL").value(4.5))
+				.andExpect(jsonPath("$[1].tipo").value("EDICION"))
+				.andExpect(jsonPath("$[1].actor").value("jefatura@example.com"))
+				.andExpect(jsonPath("$[1].anterior.nivelCloroMgL").value(4.0))
+				.andExpect(jsonPath("$[1].posterior.nivelCloroMgL").value(4.5));
+		Granja otra = granjaRepository.saveAndFlush(new Granja("Granja sin acceso"));
+		authService.registrar(new RegistroRequest("Operario aislado", "aislado@example.com", "Dirección",
+				"ClaveSegura123", RolUsuario.OPERARIO, Set.of(otra.getId())));
+		mockMvc.perform(get("/api/v1/mediciones/{id}/revisiones", medicionId)
+						.header("Authorization", bearer(tokenPara("aislado@example.com"))))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(get("/api/v1/mediciones/{id}/revisiones", medicionId))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(delete("/api/v1/puntos/{id}", puntoId)
+						.header("Authorization", bearer(jefaturaToken)))
+				.andExpect(status().isConflict());
+	}
+
+	@Test
 	void editarUnaMedicionAntiguaYEliminarLaUltimaRecalculaElNivelDelPunto() throws Exception {
 		long puntoId = crearPunto();
 		Long anterior = null;

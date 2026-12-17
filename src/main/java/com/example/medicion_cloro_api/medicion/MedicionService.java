@@ -24,6 +24,7 @@ public class MedicionService {
 	private final PuntoService puntoService;
 	private final AlertaService alertaService;
 	private final UsuarioRepository usuarioRepository;
+	private final MedicionRevisionService revisionService;
 
 	@Transactional(readOnly = true)
 	public List<MedicionResponse> listar(Long puntoId, String correo) {
@@ -80,6 +81,7 @@ public class MedicionService {
 
 	public MedicionResponse actualizar(Long id, MedicionRequest request, String correo) {
 		Medicion medicion = buscar(id);
+		MedicionResponse anterior = MedicionResponse.desde(medicion);
 		long idOriginal = medicion.getPunto().getId();
 		long idDestino = request.puntoId();
 		Punto primero = puntoService.bloquearParaMedicion(Math.min(idOriginal, idDestino), correo);
@@ -95,11 +97,13 @@ public class MedicionService {
 		medicion.setEstado(estado(punto, request.nivelCloroMgL()));
 		medicion.setDireccion(direccion(punto, request.nivelCloroMgL()));
 		medicion.aplicarDatosTerreno(request);
-		Medicion guardada = medicionRepository.save(medicion);
+		Medicion guardada = medicionRepository.saveAndFlush(medicion);
 		recalcularNivelActual(punto);
 		if (!original.getId().equals(punto.getId())) recalcularNivelActual(original);
 		alertaService.actualizarAlerta(guardada);
-		return MedicionResponse.desde(guardada);
+		MedicionResponse posterior = MedicionResponse.desde(guardada);
+		revisionService.registrar(MedicionRevision.Tipo.EDICION, correo, anterior, posterior);
+		return posterior;
 	}
 
 	public void eliminar(Long id, String correo) {
@@ -108,6 +112,7 @@ public class MedicionService {
 		if (alertaService.tieneAlertaAsociada(id)) {
 			throw new ConflictException("No se puede eliminar una medición asociada a una alerta.");
 		}
+		revisionService.registrar(MedicionRevision.Tipo.ELIMINACION, correo, MedicionResponse.desde(medicion), null);
 		medicionRepository.delete(medicion);
 		recalcularNivelActual(punto);
 	}

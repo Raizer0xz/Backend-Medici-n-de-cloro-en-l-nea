@@ -5,6 +5,7 @@ import com.example.medicion_cloro_api.common.ResourceNotFoundException;
 import com.example.medicion_cloro_api.granja.Granja;
 import com.example.medicion_cloro_api.granja.GranjaRepository;
 import com.example.medicion_cloro_api.medicion.MedicionRepository;
+import com.example.medicion_cloro_api.medicion.MedicionRevisionRepository;
 import com.example.medicion_cloro_api.usuario.RolUsuario;
 import com.example.medicion_cloro_api.usuario.Usuario;
 import com.example.medicion_cloro_api.usuario.UsuarioRepository;
@@ -24,6 +25,7 @@ public class PuntoService {
 	private final PuntoRepository puntoRepository;
 	private final GranjaRepository granjaRepository;
 	private final MedicionRepository medicionRepository;
+	private final MedicionRevisionRepository revisionRepository;
 	private final UsuarioRepository usuarioRepository;
 
 	@Transactional(readOnly = true)
@@ -57,10 +59,12 @@ public class PuntoService {
 	}
 
 	public PuntoResponse actualizar(Long id, PuntoRequest request, String correo) {
-		Punto punto = buscar(id);
-		verificarAcceso(punto, correo);
+		Punto punto = bloquearParaMedicion(id, correo);
 		Granja granja = buscarGranja(request.granjaId());
 		verificarAcceso(granja, correo);
+		if (!punto.getGranja().getId().equals(granja.getId()) && tieneHistorial(id)) {
+			throw new ConflictException("No se puede trasladar un punto con mediciones o revisiones a otra granja.");
+		}
 		validarRango(request);
 		aplicar(punto, request);
 		punto.setGranja(granja);
@@ -68,12 +72,16 @@ public class PuntoService {
 	}
 
 	public void eliminar(Long id, String correo) {
-		Punto punto = buscar(id);
-		verificarAcceso(punto, correo);
-		if (medicionRepository.existsByPunto_Id(id)) {
-			throw new ConflictException("No se puede eliminar el punto porque tiene mediciones asociadas.");
+		Punto punto = bloquearParaMedicion(id, correo);
+		if (tieneHistorial(id)) {
+			throw new ConflictException("No se puede eliminar el punto porque tiene mediciones o revisiones asociadas.");
 		}
 		puntoRepository.delete(punto);
+	}
+
+	private boolean tieneHistorial(Long id) {
+		return medicionRepository.existsByPunto_Id(id)
+				|| revisionRepository.existsByPuntoAnteriorIdOrPuntoPosteriorId(id, id);
 	}
 
 	@Transactional(readOnly = true)

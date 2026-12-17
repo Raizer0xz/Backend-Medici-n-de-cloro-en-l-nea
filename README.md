@@ -24,7 +24,7 @@ La URL JDBC empieza por `jdbc:mysql:`, igual que en el backend original.
 
 Para un esquema anterior de MySQL, restaura el respaldo en una base aislada y
 aplica los archivos de `src/main/resources/db/migration/` en orden, de V1 a
-V8. Consulta la [compatibilidad y las pruebas de migración](docs/compatibilidad-mysql-mariadb.md).
+V9. Consulta la [compatibilidad y las pruebas de migración](docs/compatibilidad-mysql-mariadb.md).
 
 El entorno local puede inicializar el esquema con Hibernate. Para verificar
 un esquema existente, usa `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`. La suite
@@ -150,3 +150,5 @@ líneas es inferior al 80 %.
 MySQL 8.4.13 comprobó el arranque de ambos backends y el acceso a los datos
 ficticios tras repetir V1–V6 sobre una copia del esquema original. Consulta
 los [resultados de la migración](docs/compatibilidad-mysql-mariadb.md#resultados-verificados).
+
+Las correcciones y eliminaciones conservan revisiones consultables por API. Ver [revisiones de mediciones](docs/medicion-revisiones.md).
