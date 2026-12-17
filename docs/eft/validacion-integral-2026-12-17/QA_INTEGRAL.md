@@ -1,5 +1,7 @@
 # Validación integral backend — 17 de diciembre de 2026
 
+> Actualización posterior en [pruebas de revisiones](QA_REVISIONES.md). La API ya conserva ediciones y eliminaciones. El detalle siguiente corresponde a la ejecución anterior.
+
 Proyecto de Omar Piña y Bastián Flores. Base `qa/cierre-pruebas-2026-12-17`. Las ramas de entrega y personales se conservan.
 
 - Maven `verify` aprobado con 30/30 pruebas. JaCoCo cubre 861/939 líneas (91,69 %) y 276/466 ramas (59,23 %). La suite utiliza H2.
